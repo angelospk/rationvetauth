@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 900 380"
+     role="img" aria-labelledby="title desc"
+     font-family="system-ui, sans-serif">
+  <title id="title">The ε-constraint method for ration optimization</title>
+  <desc id="desc">
+    First minimize cost to determine F_max. Then minimize
+    footprint to determine F_min. For each of N plus one
+    equally spaced footprint limits, minimize cost subject to
+    the limit and the original ration constraints.
+    The schematic Pareto frontier shows the least-footprint
+    solution, the knee and the least-cost solution.
+  </desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10"
+            refX="9" refY="5" markerWidth="6.5" markerHeight="6.5"
+            orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#333"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="380" fill="white"/>
+
+  <!-- Panel headings -->
+  <g fill="#202020" font-size="16" font-weight="700">
+    <text x="22" y="29">(a) Footprint limits</text>
+    <text x="405" y="29">(b) Cost–footprint Pareto frontier</text>
+  </g>
+  <path d="M378 15V362" stroke="#c8c8c8" stroke-width="1"/>
+
+  <!-- Endpoint optimization -->
+  <g fill="#f6f6f6" stroke="#555" stroke-width="1.2">
+    <rect x="22" y="48" width="331" height="56" rx="4"/>
+    <rect x="22" y="116" width="331" height="56" rx="4"/>
+  </g>
+
+  <g fill="#222" font-size="15" font-weight="600">
+    <text x="37" y="71">Minimize cost</text>
+    <text x="37" y="139">Minimize footprint</text>
+  </g>
+  <g fill="#444" font-size="12">
+    <text x="37" y="91">Footprint at the least-cost solution</text>
+    <text x="37" y="159">Lowest feasible footprint</text>
+  </g>
+  <g fill="none" stroke="#333" stroke-width="1.4"
+     marker-end="url(#arrow)">
+    <path d="M225 68H266"/>
+    <path d="M225 136H266"/>
+  </g>
+  <g fill="#222" font-size="18" font-style="italic">
+    <text x="279" y="74">F<tspan baseline-shift="sub"
+          font-size="12" font-style="normal">max</tspan></text>
+    <text x="279" y="142">F<tspan baseline-shift="sub"
+          font-size="12" font-style="normal">min</tspan></text>
+  </g>
+
+  <!-- Epsilon grid -->
+  <text x="22" y="203" fill="#222" font-size="14.5"
+        font-weight="650">Set N + 1 footprint limits</text>
+
+  <rect x="22" y="216" width="331" height="55" rx="4"
+        fill="white" stroke="#555" stroke-width="1.2"/>
+  <text x="187.5" y="249" text-anchor="middle"
+        fill="#202020" font-size="17" font-style="italic">
+    ε<tspan baseline-shift="sub" font-size="11">k</tspan>
+    = F<tspan baseline-shift="sub" font-size="11"
+    font-style="normal">max</tspan>
+    − k · (F<tspan baseline-shift="sub" font-size="11"
+    font-style="normal">max</tspan>
+    − F<tspan baseline-shift="sub" font-size="11"
+    font-style="normal">min</tspan>) / N
+  </text>
+
+  <text x="22" y="294" fill="#444" font-size="13">
+    For k = 0, 1, …, N
+  </text>
+  <text x="22" y="320" fill="#222" font-size="15"
+        font-weight="650">Minimize C(x) subject to</text>
+  <text x="22" y="347" fill="#222" font-size="15">
+    F(x) ≤ ε<tspan baseline-shift="sub" font-size="11"
+    font-style="italic">k</tspan>
+    and all ration constraints.
+  </text>
+
+  <!-- Plot axes -->
+  <g fill="none" stroke="#333" stroke-width="1.5"
+     marker-end="url(#arrow)">
+    <path d="M456 300V52"/>
+    <path d="M456 300H877"/>
+  </g>
+
+  <g fill="#222" font-size="14" font-weight="600"
+     text-anchor="middle">
+    <text transform="translate(412 177) rotate(-90)">Cost, C(x)</text>
+    <text x="665" y="348">Carbon footprint, F(x)</text>
+  </g>
+
+  <!-- Endpoint guides -->
+  <g fill="none" stroke="#999" stroke-width="1.1"
+     stroke-dasharray="4 4">
+    <path d="M488 76V300"/>
+    <path d="M840 265V300"/>
+    <path d="M456 265H840"/>
+    <path d="M456 76H488"/>
+  </g>
+
+  <!-- Equally spaced epsilon limits, N = 8 -->
+  <g stroke="#666" stroke-width="1.1">
+    <path d="M488 300V306M532 300V306M576 300V306"/>
+    <path d="M620 300V306M664 300V306M708 300V306"/>
+    <path d="M752 300V306M796 300V306M840 300V306"/>
+  </g>
+
+  <g fill="#333" font-size="15" font-style="italic"
+     text-anchor="middle">
+    <text x="488" y="323">F<tspan baseline-shift="sub"
+          font-size="10" font-style="normal">min</tspan></text>
+    <text x="840" y="323">F<tspan baseline-shift="sub"
+          font-size="10" font-style="normal">max</tspan></text>
+  </g>
+
+  <!-- Piecewise-linear Pareto frontier -->
+  <path d="M488 76L532 157L576 207L620 235L664 250
+           L708 257L752 261L796 263.5L840 265"
+        fill="none" stroke="#222" stroke-width="2.4"
+        stroke-linejoin="round"/>
+
+  <g fill="white" stroke="#222" stroke-width="1.8">
+    <circle cx="532" cy="157" r="4"/>
+    <circle cx="576" cy="207" r="4"/>
+    <circle cx="664" cy="250" r="4"/>
+    <circle cx="708" cy="257" r="4"/>
+    <circle cx="752" cy="261" r="4"/>
+    <circle cx="796" cy="263.5" r="4"/>
+  </g>
+
+  <!-- Distinct symbols for endpoints and knee -->
+  <rect x="482.5" y="70.5" width="11" height="11"
+        fill="#222"/>
+  <circle cx="840" cy="265" r="5.5" fill="#222"/>
+  <path d="M620 227L628 235L620 243L612 235Z"
+        fill="#b45309" stroke="#222" stroke-width="1.2"/>
+
+  <!-- Direct labels -->
+  <g fill="none" stroke="#555" stroke-width="1.1">
+    <path d="M497 76H522"/>
+    <path d="M625 228L649 195H672"/>
+    <path d="M840 256V231H824"/>
+  </g>
+
+  <g fill="#202020" font-size="13.5" font-weight="600">
+    <text x="529" y="80">least-footprint</text>
+    <text x="679" y="199">knee</text>
+    <text x="817" y="235" text-anchor="end">least-cost</text>
+  </g>
+
+  <!-- Direction of the epsilon sweep -->
+  <path d="M805 117H680" fill="none" stroke="#555"
+        stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text x="742" y="105" text-anchor="middle"
+        font-size="12.5" fill="#444">
+    Decreasing ε<tspan baseline-shift="sub" font-size="9">k</tspan>
+  </text>
+
+  <text x="665" y="371" fill="#555" font-size="11.5"
+        text-anchor="middle">Schematic example with N = 8 intervals</text>
+</svg>
