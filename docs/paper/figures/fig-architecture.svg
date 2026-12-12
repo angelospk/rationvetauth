@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 900 420"
+     role="img" aria-labelledby="title desc"
+     font-family="system-ui, sans-serif">
+  <title id="title">Architecture of the ration optimization application</title>
+  <desc id="desc">
+    The browser runs a SvelteKit interface and a domain core.
+    The core builds a linear program from a scenario, solves it
+    with GLPK WASM in a Web Worker, and evaluates the solution.
+    PocketBase stores public feeds, user feeds and saved rations.
+    A versioned static dataset supplies footprint factors.
+  </desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10"
+            refX="9" refY="5" markerWidth="7" markerHeight="7"
+            orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#333"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="420" fill="white"/>
+
+  <!-- Client-side execution boundary -->
+  <rect x="18" y="18" width="562" height="384" rx="9"
+        fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+
+  <g fill="#202020" font-size="17" font-weight="700">
+    <text x="38" y="46">Browser</text>
+  </g>
+
+  <!-- Presentation -->
+  <rect x="38" y="62" width="522" height="62" rx="5"
+        fill="white" stroke="#333" stroke-width="1.4"/>
+  <g text-anchor="middle" fill="#202020">
+    <text x="299" y="86" font-size="16" font-weight="650">
+      SvelteKit UI
+    </text>
+    <text x="299" y="108" font-size="13">
+      Feed selection, constraints, ration results and Pareto curve
+    </text>
+  </g>
+
+  <!-- Domain boundary -->
+  <rect x="38" y="177" width="522" height="205" rx="6"
+        fill="#f1f1f1" stroke="#555" stroke-width="1.3"/>
+  <text x="54" y="202" fill="#202020" font-size="16"
+        font-weight="700">Domain core</text>
+
+  <!-- UI / domain exchange -->
+  <path d="M299 125V176" fill="none" stroke="#333"
+        stroke-width="1.5" marker-start="url(#arrow)"
+        marker-end="url(#arrow)"/>
+  <text x="286" y="155" text-anchor="end"
+        font-size="12" fill="#444">Scenario inputs</text>
+  <text x="312" y="155" font-size="12" fill="#444">
+    Solutions and trace
+  </text>
+
+  <!-- Optimization pipeline -->
+  <g fill="white" stroke="#444" stroke-width="1.3">
+    <rect x="52" y="254" width="99" height="65" rx="4"/>
+    <rect x="174" y="254" width="99" height="65" rx="4"/>
+    <rect x="299" y="254" width="115" height="65" rx="4"/>
+    <rect x="438" y="254" width="108" height="65" rx="4"/>
+  </g>
+
+  <rect x="289" y="220" width="135" height="112" rx="5"
+        fill="none" stroke="#555" stroke-width="1.3"
+        stroke-dasharray="5 4"/>
+  <text x="356.5" y="241" fill="#333" font-size="12.5"
+        font-weight="600" text-anchor="middle">Web Worker</text>
+
+  <g fill="#202020" font-size="13.5" font-weight="650"
+     text-anchor="middle">
+    <text x="101.5" y="291">Scenario</text>
+    <text x="223.5" y="291">LP builder</text>
+    <text x="356.5" y="282">GLPK</text>
+    <text x="356.5" y="301">WASM</text>
+    <text x="492" y="282">Evaluator</text>
+    <text x="492" y="301">and trace</text>
+  </g>
+
+  <g fill="none" stroke="#333" stroke-width="1.5"
+     marker-end="url(#arrow)">
+    <path d="M152 286.5H172"/>
+    <path d="M274 286.5H297"/>
+    <path d="M415 286.5H436"/>
+  </g>
+
+  <text x="299" y="361" text-anchor="middle" font-size="12.5"
+        fill="#444">Cost minimization and ε-constraint optimization</text>
+
+  <!-- Persistent data -->
+  <rect x="680" y="48" width="202" height="176" rx="6"
+        fill="white" stroke="#333" stroke-width="1.5"/>
+  <path d="M680 91H882" stroke="#555" stroke-width="1"/>
+  <text x="781" y="76" font-size="17" font-weight="700"
+        text-anchor="middle" fill="#202020">PocketBase</text>
+
+  <g fill="#202020" font-size="14">
+    <text x="699" y="119">Public feed table</text>
+    <text x="699" y="139" font-size="12.5" fill="#555">
+      69 feed ingredients
+    </text>
+    <text x="699" y="170">User feeds</text>
+    <text x="699" y="200">Saved rations</text>
+  </g>
+
+  <!-- Static, versioned data source -->
+  <rect x="680" y="260" width="202" height="122" rx="6"
+        fill="#f5f5f5" stroke="#333" stroke-width="1.5"/>
+  <g text-anchor="middle" fill="#202020">
+    <text x="781" y="284" font-size="14.5" font-weight="700">
+      Static footprint
+    </text>
+    <text x="781" y="303" font-size="14.5" font-weight="700">
+      dataset
+    </text>
+    <text x="781" y="329" font-size="13.5">INRAE-CIRAD-AFZ / ECOALIM</text>
+    <text x="781" y="350" font-size="12.5">Versioned factors</text>
+    <text x="781" y="369" font-size="12">kg CO₂-eq / kg feed</text>
+  </g>
+
+  <!-- Data exchange -->
+  <g fill="none" stroke="#333" stroke-width="1.5">
+    <path d="M561 208H622V158H679"
+          marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M679 321H562" stroke-dasharray="5 4"
+          marker-end="url(#arrow)"/>
+  </g>
+  <g fill="#333" font-size="12" text-anchor="middle">
+    <text x="621" y="135">Read / write</text>
+    <text x="620" y="308">Load factors</text>
+  </g>
+</svg>

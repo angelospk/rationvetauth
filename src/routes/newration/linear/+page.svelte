@@ -1,283 +1,1149 @@
 <script lang="ts">
-	import EditableTable from '$lib/EditableTable.svelte';
-	import RationInfo from '$lib/RationInfo.svelte';
-	import { authState, pb } from '$lib/pocketbase.svelte';
-	import {
-		getModalStore,
-		getToastStore,
-		type ModalSettings,
-		type ToastSettings
-	} from '@skeletonlabs/skeleton';
-	import type { AnimalInfo, AnimalReqs, Form, State } from '$lib/stores/types';
-	import AnimalFeedRequirements from '$lib/AnimalFeedRequirements.svelte';
-	import { page } from '$app/stores';
+	import { onMount, tick } from 'svelte';
+	import { getToastStore } from '@skeletonlabs/skeleton';
+	import { animals } from '$lib/animaldata';
 	import { appState } from '$lib/stores/data.svelte';
-	import { reverseTransformObject } from '$lib/greekfuncts';
-	import { onMount } from 'svelte';
-	import AccordionSaveShare from '$lib/AccordionSaveShare.svelte';
-	import { fly } from 'svelte/transition';
-	let animals = $page.data;
-	let metr = appState.metrics;
-	let userReqs = $state<AnimalReqs[]>([]);
-	let form = $state<AnimalReqs>({ reqs: [], fractions: {} });
+	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { normalizeGreek } from '$lib/greekfuncts';
+	import type { Feed } from '$lib/stores/types';
+	import {
+		solveRation,
+		paretoFront,
+		type FeedBound,
+		type FeedInput,
+		type ParetoPoint,
+		type Requirement,
+		type SolveResult
+	} from '$lib/ration/solver';
+	import { getGlpk } from '$lib/ration/glpk';
+	import { footprintOf } from '$lib/ration/footprint';
+	import { parseNum, templateRequirements, buildSavedState } from '$lib/ration/workspace';
+	import ParetoChart from '$lib/ration/ParetoChart.svelte';
+	import MixDisc, { MIX_COLORS } from '$lib/ration/MixDisc.svelte';
+	import References from '$lib/ration/References.svelte';
 
 	const toastStore = getToastStore();
-	let te: ToastSettings = {
-		message: 'Δεν μπόρεσε να αποθηκευτεί το σιτηρέσιο.',
-		timeout: 3000,
-		background: 'bg-green-600'
-	};
-	const modalStore = getModalStore();
-	// let selectedFeed:Feed;
-	const modal: ModalSettings = {
-		type: 'component',
-		body: 'Επέλεξε από τη λίστα για να φορτωθεί η προδιαγραφή!',
-		component: 'modalSithresia',
-		response(r) {
-			if (r) {
-				form.reqs = [...form.reqs, { Title: r.Title, type: 'any', value: 0 }];
-			}
-		},
-		buttonTextCancel: 'Ακύρωση',
-		meta: {
-			metrs: appState.metrics.filter(
-				(x) => ![...form.reqs.map((y) => y.Title), 'weight', 'Title'].includes(x.Title)
-			)
-		}
-		// backdropClasses: "!blur-1"
-	};
+	const ANIMALS: Record<string, string> = { poultry: 'Πουλερικά', swine: 'Χοίροι', custom: 'Δικές μου απαιτήσεις' };
+	const TYPES: [string, string][] = [
+		['>', '≥ ελάχιστο'],
+		['<', '≤ μέγιστο'],
+		['=', '= ακριβώς'],
+		['-', 'εύρος'],
+		['any', 'χωρίς όριο']
+	];
+	const OP: Record<string, string> = { '>': '≥', '<': '≤', '=': '=', '-': '' };
 
-	const modalLoadReqs: ModalSettings = {
-		type: 'component',
-		body: 'Επέλεξε από τη λίστα για να φορτωθεί η λίστα των προδιαγραφών!',
-		component: 'modalSithresia',
-		response(r) {
-			if (r && r.requirements && r.requirements?.reqs.length > 0) {
-				form = r.requirements;
-				// console.log(r);
-			}
-		},
-		buttonTextCancel: 'Ακύρωση'
+	type ReqRow = { Title: string; type: string; value: string; top: string };
+	type Row = { key: string; feed: Feed; user: boolean; price: string; low: string; high: string; fp: string };
 
-		// backdropClasses: "!blur-1"
-	};
-	const saveReqs: ModalSettings = {
-		type: 'prompt',
-		// Data
-		title: 'Εισάγετε Όνομα',
-		body: 'Ονομάστε τις προδιαγραφές για να τις ξεχωρίζετε.',
-		// Populates the input value and attributes
-		value: '',
-		buttonTextConfirm: 'Επικύρωση',
-		buttonTextCancel: 'Ακύρωση',
-		valueAttr: { type: 'text', minlength: 3, required: true },
-		// Returns the updated response value
-		response: async (r: string) => {
-			form.reqs = form.reqs.filter((x) => x.type != 'any');
-			let resp = await pb
-				.collection('requirements')
-				.create({ user: authState.user?.id || '', Title: r, requirements: form });
-			if (resp) {
-				console.log('success');
-			}
-		}
-	};
-	// let metricRequirements=metrics
-	let send2Email: string;
-	let record = $state<State>();
-	let loadedTable = $state(false);
-	let currentState = $state<State>({
-		rationName: '',
-		producerName: '',
-		totalWeight: 0,
-		tableState: { selfeeds: [], extraCols: [] }
-	} as State);
-	let info = $state<AnimalInfo>();
+	let animal = $state('poultry');
+	let category = $state('');
+	let stage = $state('');
+	let reqRows = $state<ReqRow[]>([]);
+	let ignored = $state<string[]>([]);
+	let addMetric = $state('');
+	let batch = $state('100');
+	let rows = $state<Row[]>([]);
+	let query = $state('');
+	let capText = $state('');
 	let rationName = $state('');
-	let producerName = $state(authState.user?.name || '');
-	let currentDate = $state<string>(new Date().toISOString().split('T')[0]);
-	let addMetric = $state('Διάλεξε ΘΟ');
-	let mounted = $state(false);
-	let test = $state(false);
+	let producerName = $state(authState.user?.name ?? '');
+	let date = $state(new Date().toISOString().slice(0, 10));
+
+	let result = $state<SolveResult | null>(null);
+	let pareto = $state<ParetoPoint[]>([]);
+	let solvedRows = $state<Row[]>([]);
+	let solvedKey = $state('');
+	let solvedBatch = $state(100);
+	let message = $state('');
+	let busy = $state(false);
+	let examLock = $state(false);
+	let resultEl: HTMLElement | undefined = $state();
+	let tab = $state<'feeds' | 'reqs'>('feeds');
+
+	const nf = (n: number, d = 2) =>
+		n.toLocaleString('el-GR', { minimumFractionDigits: d, maximumFractionDigits: d });
+	const short = (n: number) => n.toLocaleString('el-GR', { maximumFractionDigits: 3 });
+	const metric = (t: string) => appState.metrics.find((m) => m.Title === t);
+	const label = (t: string) => metric(t)?.gr || t;
+	const units = (t: string) => metric(t)?.units || '';
+
+	let categories = $derived(animal === 'custom' ? [] : Object.keys((animals as any)[animal] ?? {}));
+	let stages = $derived(category ? Object.keys((animals as any)[animal]?.[category] ?? {}) : []);
+	let freeMetrics = $derived(
+		appState.metrics.filter(
+			(m) => !['Title', 'weight'].includes(m.Title) && !reqRows.some((r) => r.Title === m.Title)
+		)
+	);
+	let activeReqs = $derived(reqRows.filter((r) => r.type !== 'any').length);
+
+	function loadTemplate() {
+		const { reqs, ignored: skip } = templateRequirements(
+			animals,
+			animal,
+			category,
+			stage,
+			appState.metrics.map((m) => m.Title)
+		);
+		reqRows = reqs.map((r) => ({
+			Title: r.Title,
+			type: r.type,
+			value: String(r.value),
+			top: r.topValue != null ? String(r.topValue) : ''
+		}));
+		ignored = skip;
+	}
+
+	// ---- feeds -------------------------------------------------------------
+	function loadPrices(): Record<string, string> {
+		try {
+			return JSON.parse(localStorage.getItem('rv.prices') || '{}');
+		} catch {
+			return {};
+		}
+	}
+	function rememberPrice(r: Row) {
+		try {
+			const m = loadPrices();
+			m[r.key] = r.price;
+			localStorage.setItem('rv.prices', JSON.stringify(m));
+		} catch {
+			/* storage blocked: price stays in the page only */
+		}
+	}
+	const keyOf = (f: Feed, user: boolean) => (user ? `u:${f.id}` : `p:${f.Title}`);
+	let matches = $derived.by(() => {
+		const q = normalizeGreek(query.trim().toLocaleLowerCase('el'));
+		if (!q) return [];
+		const taken = new Set(rows.map((r) => r.key));
+		return [
+			...appState.userFeeds.map((f) => ({ f, user: true })),
+			...appState.feeds.map((f) => ({ f, user: false }))
+		]
+			.filter(({ f, user }) => !taken.has(keyOf(f, user)))
+			.filter(({ f }) =>
+				normalizeGreek(`${f.Title ?? ''} ${(f as any).keywords ?? ''}`.toLocaleLowerCase('el')).includes(q)
+			)
+			.slice(0, 8);
+	});
+	function addFeed(f: Feed, user: boolean) {
+		const key = keyOf(f, user);
+		const saved = loadPrices()[key];
+		const fp = user ? null : footprintOf(f.Title)?.value;
+		rows.push({
+			key,
+			feed: f,
+			user,
+			price: saved ?? (f.price && f.price > 0 ? String(f.price) : ''),
+			low: '',
+			high: '',
+			fp: fp != null ? String(fp) : ''
+		});
+		query = '';
+	}
+
+	// ---- solve -------------------------------------------------------------
+	let inputsKey = $derived(
+		JSON.stringify([batch, capText, reqRows, rows.map((r) => [r.key, r.price, r.low, r.high, r.fp])])
+	);
+	let stale = $derived(result !== null && inputsKey !== solvedKey);
+	let missingFp = $derived(rows.filter((r) => parseNum(r.fp) === null).map((r) => r.feed.Title));
+
+	function readInputs() {
+		const W = parseNum(batch);
+		if (W === null || W <= 0) return 'Γράψε μέγεθος παρτίδας σε kg (π.χ. 100).';
+		const requirements: Requirement[] = [];
+		for (const r of reqRows) {
+			if (r.type === 'any') continue;
+			const value = parseNum(r.value);
+			const top = parseNum(r.top);
+			if (value === null) return `Γράψε αριθμό για την απαίτηση «${label(r.Title)}».`;
+			if (r.type === '-' && (top === null || top < value))
+				return `Γράψε άνω όριο για το εύρος της απαίτησης «${label(r.Title)}».`;
+			requirements.push({ Title: r.Title, type: r.type, value, topValue: top ?? undefined });
+		}
+		if (requirements.length === 0) return 'Διάλεξε ζώο και στάδιο ή πρόσθεσε τουλάχιστον μία απαίτηση.';
+		const feedBounds: FeedBound[] = [];
+		for (const [i, r] of rows.entries()) {
+			if (r.low.trim() === '' && r.high.trim() === '') continue;
+			const low = r.low.trim() === '' ? 0 : parseNum(r.low);
+			const high = r.high.trim() === '' ? 100 : parseNum(r.high);
+			if (low === null || high === null || low < 0 || high > 100 || low > high)
+				return `Έλεγξε τα όρια % για «${r.feed.Title}» (0 έως 100, ελάχ. ≤ μέγ.).`;
+			feedBounds.push({ Title: r.feed.Title ?? '', index: i, has: true, low, high });
+		}
+		const negative = rows.find((r) => (parseNum(r.fp) ?? 0) < 0);
+		if (negative) return `Το αποτύπωμα για «${negative.feed.Title}» δεν μπορεί να είναι αρνητικό.`;
+		const cap = capText.trim() === '' ? undefined : parseNum(capText);
+		if (cap === null || (cap !== undefined && cap < 0)) return 'Το μέγιστο αποτύπωμα πρέπει να είναι αριθμός.';
+		const feeds: FeedInput[] = rows.map((r) => ({
+			...$state.snapshot(r.feed),
+			price: parseNum(r.price) ?? NaN,
+			footprint: parseNum(r.fp)
+		}));
+		return { W, requirements, feedBounds, cap, feeds };
+	}
+
+	let solveSeq = 0;
+	async function solve() {
+		message = '';
+		const input = readInputs();
+		if (typeof input === 'string') {
+			message = input;
+			return;
+		}
+		// Snapshot the inputs now: the user can keep editing while GLPK runs.
+		const seq = ++solveSeq;
+		const snapRows = $state.snapshot(rows) as Row[];
+		const snapKey = inputsKey;
+		busy = true;
+		try {
+			const glpk = await getGlpk();
+			const base = {
+				feeds: input.feeds,
+				requirements: input.requirements,
+				feedBounds: input.feedBounds,
+				totalWeight: input.W
+			};
+			const res = await solveRation(glpk, { ...base, footprintCap: input.cap });
+			let front: ParetoPoint[] = [];
+			if (res.status === 'optimal' && input.feeds.every((f) => f.footprint != null)) {
+				const pf = await paretoFront(glpk, base, 8);
+				if (pf.status === 'optimal') front = pf.points;
+			}
+			if (seq !== solveSeq) return; // a newer solve started; drop this result
+			result = res;
+			pareto = front;
+			solvedRows = snapRows;
+			solvedBatch = input.W;
+			solvedKey = snapKey;
+		} catch (e) {
+			message = 'Ο επιλυτής δεν ξεκίνησε. Ανανέωσε τη σελίδα και δοκίμασε ξανά.';
+			console.error(e);
+		} finally {
+			if (seq === solveSeq) busy = false;
+		}
+		await tick();
+		if (window.innerWidth < 900) resultEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
+	const ceil4 = (v: number) => Math.ceil(v * 10000 - 1e-6) / 10000;
+	function useCap(v: number | null) {
+		capText = v === null ? '' : String(ceil4(v));
+		solve();
+	}
+
+	let optimal = $derived(result?.status === 'optimal' ? result : null);
+	let mix = $derived(
+		optimal
+			? solvedRows
+					.map((r, i) => ({ name: r.feed.Title ?? '', kg: optimal!.amounts[i], color: MIX_COLORS[i % MIX_COLORS.length] }))
+					.filter((m) => m.kg > 1e-6)
+					.sort((a, b) => b.kg - a.kg)
+			: []
+	);
+	let selection = $derived(
+		animal === 'custom' ? 'Δικές μου απαιτήσεις' : stage ? `${category.split(' / ')[0]} · ${stage}` : ''
+	);
+	let passed = $derived(optimal ? optimal.checks.filter((c) => c.ok).length : 0);
+	let cheapest = $derived(pareto[0]);
+	let greenest = $derived(pareto[pareto.length - 1]);
+	let trade = $derived.by(() => {
+		if (!optimal || !cheapest || optimal.footprint === null || pareto.length < 2) return '';
+		const extra = optimal.cost - cheapest.cost;
+		if (extra < 0.005) return 'Αυτή είναι η φθηνότερη λύση. Πάτα ένα σημείο για πιο «πράσινο» μείγμα.';
+		const cut = 100 * (1 - optimal.footprint / cheapest.footprint);
+		return `Με ${nf(extra)} € επιπλέον ανά παρτίδα (+${nf((100 * extra) / cheapest.cost, 1)}%), το αποτύπωμα πέφτει κατά ${nf(cut, 1)}% σε σχέση με τη φθηνότερη λύση.`;
+	});
+
+	async function save() {
+		if (!optimal || !authState.user) return;
+		const record = buildSavedState({
+			rationName: rationName || 'Σιτηρέσιο ' + date,
+			producerName: producerName || authState.user.name || '',
+			date,
+			totalWeight: solvedBatch,
+			rows: solvedRows.map((r, i) => ({
+				feed: r.feed,
+				price: parseNum(r.price) ?? 0,
+				footprint: parseNum(r.fp),
+				amount: optimal!.amounts[i]
+			})),
+			requirements: optimal.checks.map((c) => ({ Title: c.Title, type: c.type, value: c.target, topValue: c.topValue })),
+			costPerKg: optimal.costPerKg,
+			footprint: optimal.footprint
+		});
+		try {
+			const saved = await pb.collection('rations').create({ ...record, user: authState.user.id });
+			appState.userRations = [...appState.userRations, saved as any];
+			toastStore.trigger({ message: 'Το σιτηρέσιο αποθηκεύτηκε.', background: 'bg-green-700' });
+		} catch (e) {
+			console.error(e);
+			toastStore.trigger({ message: 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.', background: 'bg-red-700' });
+		}
+	}
 
 	onMount(async () => {
-		mounted = true;
-		userReqs = (await pb.collection('requirements').getFullList()) || [];
-		modalLoadReqs.meta = { metrs: userReqs };
 		if (authState.user?.Student) {
-			console.log('student');
-			let l = await pb.collection('settings').getOne('ucz1zj2wgphtqc3');
-			test = l?.test;
-			// .then((item)=>{test=item?.test})
+			try {
+				const s = await pb.collection('settings').getOne('ucz1zj2wgphtqc3');
+				examLock = !!s?.test;
+			} catch {
+				/* no exam setting: solving stays open */
+			}
 		}
-		// console.log(userReqs)
 	});
 </script>
+<svelte:head><title>Νέο σιτηρέσιο · Σιτηρέσια</title></svelte:head>
 
-{#if mounted}
-	<div in:fly={{ y: -200, duration: 1000 }} class="print:hidden">
-		<h2 class="text-xl md:text-3xl lg:text-4xl heading mb-2">
-			Επίλυση Σιτηρεσίου με Γραμμικό Προγραμματισμό
-		</h2>
-		<div class="justify-center inline-flex mb-4">
-			<a href="/newration"
-				><div
-					class="mx-auto rounded-full hover:underline hover:bg-gray-200 hover:bg-opacity-75 hover:ring-2 btn outline-dotted outline-1"
-				>
-					<p class="md:text-lg">Χειροκίνητος Υπολογισμός Σιτηρεσίου</p>
-					<p class="text-xs -mb-1" />
-				</div></a
-			>
+<div class="ws">
+	<div class="title">
+		<h1>Νέο σιτηρέσιο</h1>
+		<div class="tright">
+			{#if selection}<span class="muted">{selection}</span>{/if}
+			<a class="jump" href="#result">Αποτέλεσμα ↓</a>
 		</div>
-		<hr />
 	</div>
-{/if}
-{#if mounted}
-	<div in:fly={{ y: 200, duration: 1000 }} class="overflow-x-hidden">
-		<div class="heading print:hidden text-3xl">
-			<h2>Βήμα 1: Γενικές Πληροφορίες</h2>
-		</div>
 
-		<div class="info">
-			Συμπληρώστε μόνο αν έχετε σκοπό να αποθηκεύσετε ή να αποστείλετε το σιτηρέσιο.
-		</div>
-		<RationInfo bind:rationName bind:producerName bind:currentDate editable={true} />
-		<!-- <GeneralInfo bind:rationName={rationName} bind:producerName={producerName} bind:currentDate /> -->
-
-		<hr class="my-2" />
-
-		<div class="heading print:hidden text-3xl">
-			<h2>Βήμα 2: Επιλογή Ζώου και Διατροφικές Ανάγκες</h2>
-		</div>
-		<div class="info" style="">
-			Σημείωση: Προσθέστε προδιαγραφές ζώου, ή χειροκίνητες δικές σας.<br />
-		</div>
-		<div class="print:hidden">
-			<AnimalFeedRequirements bind:form animals={animals?.animals} bind:animalInfo={info} />
-			{#if form.reqs.length > 0 || info?.animal == 'custom'}
-				{#if info}
-					<div class="flex-col">Ζώο: {info.animal}</div>
-					{#if info.type.subselection.length > 0}<div class="flex-col">
-							{info.type.selection}/{info.type.subselection}
-						</div>{/if}
+	<div class="grid">
+		<div class="inputs">
+			<div class="fields">
+				<label
+					>Ζώο
+					<select
+						bind:value={animal}
+						onchange={() => {
+							category = '';
+							stage = '';
+							ignored = [];
+							// a template from another animal must not stay active (custom keeps it as a start)
+							if (animal === 'custom') tab = 'reqs';
+							else reqRows = [];
+						}}
+					>
+						{#each Object.entries(ANIMALS) as [v, t]}<option value={v}>{t}</option>{/each}
+					</select>
+				</label>
+				{#if animal !== 'custom'}
+					<label
+						>Κατηγορία
+						<select
+							bind:value={category}
+							onchange={() => {
+								stage = '';
+								reqRows = [];
+								ignored = [];
+							}}
+						>
+							<option value="">Διάλεξε</option>
+							{#each categories as c}<option value={c}>{c.split(' / ')[0]}</option>{/each}
+						</select>
+					</label>
+					<label
+						>Στάδιο
+						<select bind:value={stage} onchange={loadTemplate} disabled={!category}>
+							<option value="">Διάλεξε</option>
+							{#each stages as st}<option value={st}>{st}{category.includes('εβδ') ? ' εβδ.' : ''}</option>{/each}
+						</select>
+					</label>
 				{/if}
-				<div class="card p-3 flex space-x-3 overflow-x-auto">
-					{#if form.reqs.length == 0}
-						<div class="btn btn-sm variant-filled mx-auto text-xs h-4">
-							<button
-								onclick={() => {
-									modalStore.trigger(modalLoadReqs);
-								}}>Άνοιγμα</button
-							>
+				<label
+					>Παρτίδα (kg)
+					<input inputmode="decimal" bind:value={batch} />
+				</label>
+			</div>
+			{#if ignored.length}
+				<p class="note">Χωρίς στήλη τροφής, εκτός υπολογισμού: {ignored.join(', ')}.</p>
+			{/if}
+
+			<div class="tabs" role="tablist" aria-label="Είσοδοι">
+				<button role="tab" aria-selected={tab === 'feeds'} onclick={() => (tab = 'feeds')}>Τροφές <span>{rows.length}</span></button>
+				<button role="tab" aria-selected={tab === 'reqs'} onclick={() => (tab = 'reqs')}>Απαιτήσεις <span>{activeReqs}</span></button>
+			</div>
+
+			{#if tab === 'feeds'}
+				<div role="tabpanel" class="panel">
+					<input
+						class="search"
+						type="search"
+						bind:value={query}
+						placeholder="Αναζήτηση στις {appState.feeds.length} τροφές{authState.user ? ' και στις δικές μου' : ''}"
+						aria-label="Αναζήτηση τροφής"
+					/>
+					{#if query.trim()}
+						<div class="matches">
+							{#each matches as m}
+								<button onclick={() => addFeed(m.f, m.user)}>＋ {m.f.Title}{#if m.user}<small> · δική μου</small>{/if}</button>
+							{:else}
+								<small>Δεν βρέθηκε τροφή.</small>
+							{/each}
 						</div>
 					{/if}
 
-					{#each form.reqs as req}
-						<div class="flex flex-col">
-							{metr.find((x) => x.Title == req.Title)?.gr || req.Title}
-							{metr.find((x) => x.Title == req.Title)?.units || ''}
-							{#if req.type != 'any'}
-								<input bind:value={req.value} min="0" type="number" />
-							{/if}
-							<select bind:value={req.type}>
-								<option value="any">Οτιδήποτε</option>
-								<option value="=">{'='}</option>
-								<option value=">">{'>'}</option>
-								<option value="<">{'<'}</option>
-								<option value="-">Ανάμεσα</option>
-							</select>
-							{#if req.type == '-'}
-								<input bind:value={req.topValue} type="number" />
-							{/if}
-						</div>
-					{/each}
-
-					<!-- {JSON.stringify($metrics.filter(x=>!form.reqs.map(y=>y.Title).includes(x.Title)))} -->
-					<div class="ml-auto">
-						<button
-							class="koumpi mt-2"
-							id="b2"
-							onclick={() => {
-								modalStore.trigger(modal);
-							}}>+/- ΘΟ</button
-						>
-						<p>
-							<button
-								onclick={() => {
-									modalStore.trigger(saveReqs);
-								}}
-								class="koumpi mt-2">Αποθήκευση</button
-							>
+					{#if rows.length === 0}
+						<p class="muted empty">
+							Δεν έχεις προσθέσει τροφές. Ξεκίνα π.χ. με καλαμπόκι, κριθάρι, μπιζέλι, σόγιας - 48,
+							ανθρακικό ασβέστιο και αλάτι.
 						</p>
+					{:else}
+						<div class="feeds">
+							<div class="fhead" aria-hidden="true">
+								<span>Τροφή</span><span>€/kg</span><span>Ελάχ. %</span><span>Μέγ. %</span><span>CO₂-eq<sup>¹</sup></span><span></span>
+							</div>
+							{#each rows as r, i (r.key)}
+								<div class="feed">
+									<div class="fname"><i class="sw" style="background:{MIX_COLORS[i % MIX_COLORS.length]}"></i>{r.feed.Title}</div>
+									<label><span>€/kg</span><input inputmode="decimal" bind:value={r.price} onchange={() => rememberPrice(r)} placeholder="τιμή" aria-label="Τιμή {r.feed.Title}" /></label>
+									<label><span>Ελάχ. %</span><input inputmode="decimal" bind:value={r.low} placeholder="0" aria-label="Ελάχιστο % {r.feed.Title}" /></label>
+									<label><span>Μέγ. %</span><input inputmode="decimal" bind:value={r.high} placeholder="100" aria-label="Μέγιστο % {r.feed.Title}" /></label>
+									<label><span>CO₂-eq¹</span><input inputmode="decimal" bind:value={r.fp} placeholder="—" aria-label="Αποτύπωμα {r.feed.Title}" /></label>
+									<button class="x" aria-label="Αφαίρεση {r.feed.Title}" onclick={() => rows.splice(i, 1)}>×</button>
+								</div>
+							{/each}
+						</div>
+					{/if}
+
+					<div class="cap">
+						<div class="caprow">
+							<div>
+								<h3>Μέγιστο αποτύπωμα</h3>
+								<small>kg CO₂-eq/kg μείγματος · προαιρετικό</small>
+							</div>
+							<input class="capin" inputmode="decimal" bind:value={capText} placeholder="Χωρίς όριο" aria-label="Μέγιστο αποτύπωμα" />
+						</div>
+						{#if pareto.length > 1}
+							<input
+								type="range"
+								min={greenest.footprint}
+								max={cheapest.footprint}
+								step="0.0005"
+								value={parseNum(capText) ?? cheapest.footprint}
+								oninput={(e) => (capText = String(ceil4(+e.currentTarget.value)))}
+								onchange={solve}
+								aria-label="Ρύθμιση μέγιστου αποτυπώματος"
+							/>
+							<div class="scale"><small>{nf(greenest.footprint, 3)}</small><small>{nf(cheapest.footprint, 3)}</small></div>
+						{/if}
+						{#if missingFp.length > 0}
+							<small>Λείπει αποτύπωμα για: {missingFp.join(', ')}. Γράψ' το στη στήλη CO₂-eq για να μετρηθεί.</small>
+						{/if}
+						<small class="foot">¹ kg CO₂-eq ανά kg τροφής, από INRAE-CIRAD-AFZ Feed Tables / ECOALIM [2]. Μπορείς να το αλλάξεις.</small>
 					</div>
+				</div>
+			{:else}
+				<div role="tabpanel" class="panel">
+					{#if reqRows.length === 0}
+						<p class="muted empty">Διάλεξε κατηγορία και στάδιο για να φορτωθούν οι απαιτήσεις, ή πρόσθεσε δικές σου.</p>
+					{:else}
+						<div class="reqs">
+							{#each reqRows as r, i (r.Title)}
+								<div class="req">
+									<div class="rname">{label(r.Title)} <small>{units(r.Title)}</small></div>
+									<select bind:value={r.type} aria-label="Τύπος για {label(r.Title)}">
+										{#each TYPES as [v, t]}<option value={v}>{t}</option>{/each}
+									</select>
+									{#if r.type !== 'any'}
+										<input inputmode="decimal" bind:value={r.value} aria-label="Τιμή για {label(r.Title)}" />
+									{:else}<span></span>{/if}
+									<button class="x" aria-label="Αφαίρεση {label(r.Title)}" onclick={() => reqRows.splice(i, 1)}>×</button>
+									{#if r.type === '-'}
+										<input class="top" inputmode="decimal" bind:value={r.top} placeholder="άνω όριο" aria-label="Άνω όριο για {label(r.Title)}" />
+									{/if}
+								</div>
+							{/each}
+						</div>
+					{/if}
+					<label class="add"
+						>Πρόσθεσε απαίτηση
+						<select
+							bind:value={addMetric}
+							onchange={() => {
+								if (addMetric) reqRows.push({ Title: addMetric, type: '>', value: '', top: '' });
+								addMetric = '';
+							}}
+						>
+							<option value="">Θρεπτικό συστατικό</option>
+							{#each freeMetrics as m}<option value={m.Title}>{m.gr} {m.units ? `(${m.units})` : ''}</option>{/each}
+						</select>
+					</label>
+					<small class="foot">Τιμές ανά kg μείγματος. Πρότυπα: Φλώρου-Πανέρη κ.ά. 2013 [1].</small>
 				</div>
 			{/if}
 
-			<hr class="my-5" />
+			<details class="meta">
+				<summary>Στοιχεία σιτηρεσίου</summary>
+				<div class="metafields">
+					<label>Όνομα σιτηρεσίου<input bind:value={rationName} placeholder="π.χ. Ορνίθια ανάπτυξης" /></label>
+					<label>Παραγωγός<input bind:value={producerName} /></label>
+					<label>Ημερομηνία<input type="date" bind:value={date} /></label>
+				</div>
+			</details>
+		</div>
 
-			<div class="heading print:hidden text-3xl">
-				<h2>Βήμα 3: Εισαγωγή Τροφών</h2>
-			</div>
-			<div class="hidden print:block text-center text-lg my-3">Πίνακας Σιτηρεσίου</div>
-			<div class="info" style="">
-				Σημείωση: Προσθέστε τροφές πατώντας στο "Τροφές".<br />
+		<section class="result" id="result" bind:this={resultEl} aria-labelledby="h-res">
+			<div class="rhead">
+				<h2 id="h-res">Σύνθεση μείγματος</h2>
+				{#if busy}<span class="state">Υπολογισμός…</span>
+				{:else if stale}<span class="state warn">Χρειάζεται νέος υπολογισμός</span>
+				{:else if optimal}<span class="state ok">✓ Λύθηκε</span>
+				{:else if result}<span class="state bad">✗ {result.status === 'infeasible' ? 'Ανέφικτο' : 'Λείπουν στοιχεία'}</span>
+				{:else}<span class="muted">{short(parseNum(batch) ?? 0)} kg</span>{/if}
 			</div>
 
-			{#if !loadedTable}
-				<EditableTable
-					bind:rationName
-					bind:producerName
-					bind:currentState
-					linear={true}
-					requirementsString={reverseTransformObject(form)}
-					requirements={form}
-					bind:test
-				/>
-			{:else if record}
-				<EditableTable stage2Read={record} bind:currentState />
+			{#if !result}
+				<p class="muted lead">Διάλεξε ζώο και στάδιο, πρόσθεσε τροφές με τιμή και πάτα «Βρες το φθηνότερο μείγμα».</p>
+			{:else if result.status !== 'optimal'}
+				<div class="error">
+					<h3>{result.status === 'infeasible' ? 'Κανένα μείγμα δεν τα καλύπτει όλα' : 'Λείπουν στοιχεία'}</h3>
+					<ul>
+						{#each result.reasons as r}<li>{r.replace(/^(\w+):/, (_, t) => label(t) + ':')}</li>{/each}
+					</ul>
+					{#if result.status === 'infeasible'}
+						<p>Πρόσθεσε τροφή πλούσια σε αυτό το συστατικό, χαλάρωσε την απαίτηση ή τα όρια % των τροφών{capText ? ', ή αύξησε το μέγιστο αποτύπωμα' : ''}.</p>
+					{/if}
+				</div>
+			{:else if optimal}
+				<div class="stats" class:dim={stale}>
+					<div>
+						<small>Κόστος παρτίδας</small>
+						<strong>{nf(optimal.cost)} €</strong>
+						<small>{nf(optimal.costPerKg, 3)} €/kg · {short(solvedBatch)} kg</small>
+					</div>
+					<div>
+						<small>Αποτύπωμα</small>
+						<strong>{optimal.footprint === null ? '—' : nf(optimal.footprint, 3)}</strong>
+						<small>{optimal.footprint === null ? 'λείπουν τιμές' : 'kg CO₂-eq/kg'}</small>
+					</div>
+				</div>
+
+				<div class="mix" class:dim={stale}>
+					<MixDisc shares={optimal.amounts} label="Δίσκος σύνθεσης: {mix.map((m) => `${m.name} ${nf((100 * m.kg) / solvedBatch, 1)}%`).join(', ')}" />
+					<table>
+						<thead><tr><th>Τροφή</th><th>kg</th><th>%</th></tr></thead>
+						<tbody>
+							{#each mix as m}
+								<tr><td><i class="sw" style="background:{m.color}"></i>{m.name}</td><td>{nf(m.kg)}</td><td>{nf((100 * m.kg) / solvedBatch, 1)}</td></tr>
+							{/each}
+						</tbody>
+						<tfoot><tr><td>Σύνολο</td><td>{nf(solvedBatch)}</td><td>100</td></tr></tfoot>
+					</table>
+				</div>
+
+				{#if pareto.length === 1}
+					<p class="muted block">
+						Με αυτές τις τροφές δεν υπάρχει συμβιβασμός: το φθηνότερο μείγμα έχει ήδη το μικρότερο
+						αποτύπωμα. Πρόσθεσε π.χ. ψυχανθή (μπιζέλι, κουκί) για να δεις την καμπύλη.
+					</p>
+				{:else if pareto.length > 1}
+					<div class="block">
+						<div class="rhead">
+							<h3>Κόστος και αποτύπωμα</h3>
+							<small>Πάτα ένα σημείο</small>
+						</div>
+						<ParetoChart
+							points={pareto}
+							current={optimal.footprint === null ? null : { footprint: optimal.footprint, costPerKg: optimal.costPerKg }}
+							onpick={(p) => useCap(p.footprint)}
+						/>
+						{#if trade}<p class="muted">{trade}</p>{/if}
+						<div class="links">
+							<button class="link" onclick={() => useCap(null)}>Ελάχιστο κόστος</button>
+							<button class="link" onclick={() => useCap(greenest.footprint)}>Ελάχιστο αποτύπωμα</button>
+						</div>
+					</div>
+				{/if}
+
+				<details class="block" open>
+					<summary>Έλεγχος απαιτήσεων <span class="muted">{passed}/{optimal.checks.length} ✓</span></summary>
+					<table>
+						<thead><tr><th>Θρεπτικό</th><th>Στόχος</th><th>Μείγμα</th><th></th></tr></thead>
+						<tbody>
+							{#each optimal.checks as c}
+								<tr>
+									<td>{label(c.Title)} <small>{units(c.Title)}</small></td>
+									<td>{c.type === '-' ? `${short(c.target)}–${short(c.topValue ?? c.target)}` : `${OP[c.type]} ${short(c.target)}`}</td>
+									<td>{short(c.achieved)}</td>
+									<td class={c.ok ? 'b' : 'bad'}>{c.ok ? '✓' : '✗'}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</details>
+				{#if optimal.warnings.length}
+					<details class="block">
+						<summary>Ελλιπείς τιμές <span class="muted">{optimal.warnings.length}</span></summary>
+						<ul class="warnlist">{#each optimal.warnings as w}<li>{w}</li>{/each}</ul>
+					</details>
+				{/if}
+
+				<div class="actions">
+					{#if authState.user}<button class="ghostbtn" onclick={save} disabled={stale}>Αποθήκευση</button>{/if}
+					<button class="link" onclick={() => window.print()} disabled={stale}>Εκτύπωση</button>
+				</div>
 			{/if}
+			<small class="muted disclaimer">Υπολογιστική εκτίμηση με γραμμικό προγραμματισμό. Δεν υποκαθιστά τη γνώμη κτηνιάτρου ή διατροφολόγου.</small>
+		</section>
+	</div>
 
-			<AccordionSaveShare bind:currentDate bind:currentState />
+	<References />
 
-			<hr class="my-3" />
-			<p class="text-xs print:hidden text-slate-100">
-				1. Πηγή Δημόσιων Τροφών: Π. Φλώρου-Πανέρη, Ε. Χρηστάκη, και Η. Γιάννενας, Ζωοτροϕές και
-				καταρτισµός σιτηρεσίων. Θεσσαλονίκη: Τζίολα, 2013
+	<div class="dock">
+		{#if message}<div class="notice" role="status">{message}</div>{/if}
+		<div class="dockrow">
+			<p class="status" aria-live="polite">
+				{#if busy}Υπολογισμός…
+				{:else if optimal && !stale}Λύθηκε · {nf(optimal.cost)} € · {optimal.footprint === null ? '—' : nf(optimal.footprint, 3)} kg CO₂-eq/kg · {passed}/{optimal.checks.length} ✓
+				{:else if stale}Άλλαξαν στοιχεία · ξαναϋπολόγισε
+				{:else if result && result.status !== 'optimal'}<span class="bad">Δεν βρέθηκε μείγμα</span>
+				{:else}{rows.length} τροφές · {activeReqs} απαιτήσεις{/if}
 			</p>
-			<p class="text-xs print:hidden text-slate-100">
-				2. Τα αποτελέσματα της Αυτόματης Επίλυσης προκύπτουν μέσω γραμμικού προγραμματισμού και
-				χρησιμεύουν ως υπολογιστικές εκτιμήσεις. Ωστόσο δεν υποκαθιστούν τις συμβουλές των
-				εμπειρογνωμόνων. Ο αλγόριθμος στοχεύει στην ελαχιστοποιήση του κόστους, όμως οι διακυμάνσεις
-				στην ποιότητα των ζωοτροφών, οι συνθήκες υγείας των ζώων και άλλοι περιβαλλοντικοί
-				παράγοντες μπορούν να επηρεάσουν σημαντικά την πραγματική αποτελεσματικότητα του σιτηρεσίου.
-				Συνιστούμε ανεπιφύλακτα να συμβουλευτείτε εξειδικευμένους κτηνιάτρους και διατροφολόγους
-				ζώων για να επικυρώσετε την καταλληλότητα και την ασφάλεια της προτεινόμενης σύνθεσης
-				ζωοτροφών.
-			</p>
+			<button class="primary" onclick={solve} disabled={busy || examLock || rows.length === 0}>
+				{examLock ? 'Κλειστό στην εξέταση' : busy ? 'Υπολογισμός…' : 'Βρες το φθηνότερο μείγμα'}
+			</button>
 		</div>
 	</div>
-{/if}
+</div>
 
-<style lang="postcss">
-	.info {
-		@apply my-2 bg-secondary-400 rounded-lg print:hidden mx-auto max-w-lg;
+<style>
+	.ws {
+		text-align: left;
+		width: min(1250px, 100%);
+		margin: 0 auto;
+		padding: 0 16px 120px;
+		color: var(--ink);
+		font: 16px/1.45 var(--sans);
+		font-variant-numeric: tabular-nums;
 	}
-	.heading {
-		margin-top: 1rem;
-		@apply underline;
+	h1,
+	h2 {
+		font: 650 32px/1.15 var(--sans);
+		letter-spacing: -0.022em;
+	}
+	h2 {
+		font-size: 22px;
+		letter-spacing: -0.012em;
+	}
+	h3 {
+		font-size: 16px;
+		font-weight: 600;
+	}
+	small,
+	.muted,
+	label,
+	th {
+		font-size: 13px;
+		color: var(--muted);
+		font-weight: 500;
+	}
+	.title {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 18px 0 26px;
+	}
+	.tright {
+		display: flex;
+		gap: 16px;
+		align-items: center;
+	}
+	.jump {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		display: none;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: start;
+	}
+	.inputs {
+		padding-right: 42px;
+		border-right: 1px solid var(--line);
+		display: grid;
+		gap: 22px;
+		min-width: 0;
+	}
+	.result {
+		padding-left: 54px;
+		display: grid;
+		gap: 22px;
+		min-width: 0;
+	}
+	input,
+	select,
+	button {
+		font: inherit;
+		color: var(--ink);
+		min-height: 44px;
+		max-width: 100%;
+		border-radius: var(--radius);
+	}
+	input,
+	select {
+		width: 100%;
+		background: var(--surface);
+		border: 1px solid transparent;
+		border-bottom-color: var(--line);
+		padding: 8px 11px;
+		font-size: 16px;
+	}
+	input:focus,
+	select:focus {
+		border-color: var(--blue);
+		outline: none;
+	}
+	input::placeholder {
+		color: var(--muted);
+		opacity: 0.65;
+	}
+	input[inputmode] {
+		text-align: right;
+	}
+	input:disabled,
+	select:disabled {
+		opacity: 0.45;
+	}
+	button {
+		background: transparent;
+		border: 0;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+	label {
+		display: grid;
+		gap: 6px;
+	}
+	.fields {
+		display: grid;
+		grid-template-columns: 1fr 1.15fr 1fr 1fr;
+		gap: 12px;
+	}
+	.note {
+		font-size: 14px;
+		color: var(--muted);
+	}
+	.tabs {
+		display: flex;
+		gap: 26px;
+		border-bottom: 1px solid var(--line);
+	}
+	.tabs button {
+		padding: 10px 0;
+		color: var(--muted);
+		font-size: 16px;
+		font-weight: 600;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+		border-radius: 0;
+	}
+	.tabs button span {
+		font-size: 14px;
+		margin-left: 4px;
+	}
+	.tabs [aria-selected='true'] {
+		color: var(--ink);
+		border-bottom-color: var(--accent);
+	}
+	.panel {
+		display: grid;
+		gap: 14px;
+	}
+	.search {
+		text-align: left !important;
+	}
+	.matches {
+		display: grid;
+		border: 1px solid var(--line);
+	}
+	.matches button {
+		text-align: left;
+		padding: 8px 12px;
+		border-bottom: 1px solid var(--line);
+	}
+	.matches button:hover {
+		background: var(--surface);
+	}
+	.empty,
+	.lead {
+		padding: 6px 0;
+		max-width: 52ch;
+	}
+	.fhead,
+	.feed {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 84px 76px 76px 84px 36px;
+		gap: 8px;
+		align-items: center;
+	}
+	.fhead {
+		font-size: 13px;
+		color: var(--muted);
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--line);
+	}
+	.fhead span:not(:first-child) {
+		text-align: right;
+	}
+	.feed {
+		padding: 8px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.feed label span {
+		display: none;
+	}
+	.feed input {
+		padding: 8px;
+	}
+	.fname {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		overflow-wrap: anywhere;
+	}
+	.sw {
+		display: inline-block;
+		flex: none;
+		width: 9px;
+		height: 9px;
+		margin-right: 7px;
+	}
+	.fname .sw {
+		margin-right: 0;
+	}
+	.x {
+		color: var(--muted);
+		font-size: 22px;
+		min-width: 36px;
+	}
+	.x:hover {
+		color: var(--red);
+	}
+	.cap {
+		display: grid;
+		gap: 8px;
+		padding-top: 6px;
+	}
+	.caprow {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+	}
+	.capin {
+		width: 130px;
+	}
+	input[type='range'] {
+		padding: 0;
+		min-height: 30px;
+		accent-color: var(--accent);
+		background: transparent;
+		border: 0;
+	}
+	.scale {
+		display: flex;
+		justify-content: space-between;
+	}
+	.foot {
+		font-size: 12.5px;
+	}
+	.reqs {
+		display: grid;
+	}
+	.req {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 132px 96px 36px;
+		gap: 8px;
+		align-items: center;
+		padding: 6px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.req .top {
+		grid-column: 3;
+	}
+	.meta summary,
+	.block summary {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		cursor: pointer;
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.meta summary::before,
+	.block summary::before {
+		content: '▸';
+		color: var(--muted);
+	}
+	details[open] > summary::before {
+		content: '▾';
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	.meta summary {
+		list-style: none;
+	}
+	.block summary {
+		list-style: none;
+	}
+	.metafields {
+		display: grid;
+		gap: 12px;
+		padding-top: 8px;
+	}
+	.rhead {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+	.state {
+		font-size: 14px;
+		color: var(--muted);
+	}
+	.state.ok,
+	.state.warn {
+		color: var(--ink);
+	}
+	.state.bad,
+	.bad {
+		color: var(--red);
 	}
 
+	.stats {
+		display: flex;
+		gap: 56px;
+		flex-wrap: wrap;
+	}
+	.stats > div {
+		display: grid;
+		gap: 2px;
+	}
+	.stats strong {
+		font: 650 36px/1.1 var(--sans);
+		letter-spacing: -0.025em;
+	}
+	.dim {
+		opacity: 0.45;
+	}
+	.mix {
+		display: grid;
+		grid-template-columns: 200px minmax(0, 1fr);
+		gap: 24px;
+		align-items: center;
+	}
+	table {
+		border-collapse: collapse;
+		width: 100%;
+		font-size: 15px;
+	}
+	th,
+	td {
+		text-align: right;
+		padding: 6px 4px;
+		border-bottom: 1px solid var(--line);
+	}
+	th:first-child,
+	td:first-child {
+		text-align: left;
+		padding-left: 0;
+	}
+	td:not(:first-child) {
+		white-space: nowrap;
+	}
+	tfoot td {
+		border: 0;
+		font-weight: 600;
+	}
+	.block {
+		border-top: 1px solid var(--line);
+		padding-top: 18px;
+		display: grid;
+		gap: 12px;
+	}
+	.links,
+	.actions {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+	.actions {
+		justify-content: flex-start;
+	}
+	.link {
+		padding: 0;
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: var(--line);
+		text-underline-offset: 3px;
+	}
+	.link:hover:not(:disabled) {
+		text-decoration-color: currentColor;
+	}
+	.ghostbtn {
+		border: 1px solid var(--muted);
+		padding: 8px 16px;
+	}
+	.ghostbtn:hover:not(:disabled) {
+		border-color: var(--ink);
+	}
+	.error {
+		border-left: 3px solid var(--red);
+		padding: 4px 0 4px 16px;
+		color: var(--red);
+		display: grid;
+		gap: 8px;
+	}
+	.error ul,
+	.warnlist {
+		padding-left: 18px;
+		list-style: disc;
+	}
+	.warnlist {
+		font-size: 13px;
+		color: var(--muted);
+		max-height: 160px;
+		overflow: auto;
+	}
+	.disclaimer {
+		font-size: 12.5px;
+	}
+	.dock {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 30;
+		padding: 12px max(16px, calc((100vw - 1250px) / 2 + 16px)) max(12px, env(safe-area-inset-bottom));
+		background: #20252c;
+		border-top: 1px solid var(--line);
+	}
+	.dockrow {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+	}
+	.status {
+		font-size: 16px;
+	}
+	.notice {
+		color: var(--ink);
+		font-size: 14px;
+		padding-bottom: 8px;
+	}
+	.primary {
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-weight: 600;
+		min-height: 52px;
+		padding: 0 56px;
+		font-size: 16px;
+	}
+	.primary:hover:not(:disabled) {
+		filter: brightness(1.07);
+	}
+	.primary:active:not(:disabled) {
+		transform: translateY(1px);
+	}
+
+	@media (max-width: 940px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+		.inputs {
+			padding: 0 0 28px;
+			border-right: 0;
+		}
+		.result {
+			padding: 28px 0 0;
+			border-top: 1px solid var(--line);
+		}
+		.jump {
+			display: inline;
+		}
+	}
+	@media (max-width: 600px) {
+		.ws {
+			padding: 0 16px 150px;
+		}
+		h1 {
+			font-size: 26px;
+		}
+		h2 {
+			font-size: 20px;
+		}
+		.fields {
+			grid-template-columns: 1fr 1fr;
+		}
+		.fhead {
+			display: none;
+		}
+		.feed {
+			grid-template-columns: repeat(4, minmax(0, 1fr)) 36px;
+			gap: 6px 8px;
+			padding: 12px 0;
+		}
+		.feed .fname {
+			grid-column: 1 / 5;
+		}
+		.feed label {
+			grid-row: 2;
+		}
+		.feed label span {
+			display: block;
+			font-size: 12px;
+			text-align: right;
+		}
+		.req {
+			grid-template-columns: minmax(0, 1fr) 116px 80px 32px;
+		}
+		.stats {
+			gap: 28px;
+		}
+		.stats strong {
+			font-size: 30px;
+		}
+		.mix {
+			grid-template-columns: 1fr;
+		}
+		.mix :global(canvas) {
+			margin: 0 auto;
+		}
+		.dockrow {
+			display: grid;
+			gap: 8px;
+		}
+		.status {
+			font-size: 13px;
+			text-align: center;
+		}
+		.primary {
+			width: 100%;
+			padding: 0;
+		}
+	}
 	@media print {
-		/* Hide buttons and explanatory text */
-		.btn {
-			display: none;
+		.inputs,
+		.dock,
+		.actions,
+		.links,
+		.tright {
+			display: none !important;
 		}
-		.info {
-			display: none;
+		.grid {
+			display: block;
 		}
-		.heading {
-			display: none;
+		.result {
+			padding: 0;
 		}
-		/* Adjust table layout for printing */
 	}
 </style>

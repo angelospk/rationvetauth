@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.postcss';
-	import { TabAnchor, TabGroup, storePopup, type ModalComponent, type PopupSettings, popup, LightSwitch } from '@skeletonlabs/skeleton';
-	import { AppShell, AppBar } from '@skeletonlabs/skeleton';
+	import { storePopup, type ModalComponent, type PopupSettings, popup } from '@skeletonlabs/skeleton';
+	import { AppShell } from '@skeletonlabs/skeleton';
 	import { computePosition, autoUpdate, offset, shift, flip, arrow, inline } from '@floating-ui/dom';
 	import { page } from '$app/stores';
 	import { pb, authState } from '$lib/pocketbase.svelte';
@@ -24,7 +24,6 @@
 	initializeStores();
 	let { children } = $props();
 
-	let loadingEnd = $state(false);
 
 	async function logout() {
 		pb.authStore.clear();
@@ -37,8 +36,7 @@
 		const res = await fetch('/api/data');
 		if (res.ok) {
 			let dat = await res.json();
-			console.log(dat)
-			let fs=dat.d.pub
+						let fs=dat.d.pub
 			fs.forEach((x: Feed) => {x.weight = 0; x.ratio=0; if(!x.price)  x.price=0;});
 			appState.feeds = fs;
 			appState.metrics = dat.d.orologies
@@ -61,30 +59,13 @@
 				appState.userFeeds = [];
 			}
 		}
-		setTimeout(() => {
-			loadingEnd=true;
-		}, 100);
 	});
 	
 	storePopup.set({ computePosition, autoUpdate, offset, shift, flip, arrow, inline });
-	const popupSolve: PopupSettings = {
-		event: 'click',
-		target: 'popupSolve',
-		placement: 'bottom'
-	};
-	const popupLogo: PopupSettings = {
-		event: 'hover',
-		target: 'popupLogo',
-		placement: 'right'
-	};
 	const popupUser:PopupSettings = {
 		event: 'click',
 		target: 'popupUser',
-		placement: 'left',
-		middleware: {
-			offset: 42,
-		}
-		
+		placement: 'bottom-end'
 	};
 
 	$effect(() => {
@@ -104,79 +85,37 @@
 <!-- App Shell -->
 {#if appState.loadedTables}
 	<AppShell regionPage="min-h-[93vh] print:min-h-0">
-		<title>Διαδυκτιακή Εφαρμογή Επίλυσης Σιτηρεσιών</title>
+		<title>Διαδικτυακή Εφαρμογή Επίλυσης Σιτηρεσιών</title>
 		<svelte:fragment slot="header">
-			<!-- App Bar -->
-			
-			<AppBar padding="0" spacing="0" background="transparent">
-				<svelte:fragment slot="lead">
-					<button aria-label="Back" onclick={()=>{
-						if (browser) window.history.back();
-					}} use:popup={popupLogo}  class="text-xl"
-						><img
-							class="mx-1 content-center w-[65px] h-[65px] hover:animate-[wiggle_2s_ease-in-out_infinite] {!loadingEnd?"animate-[wiggle_2s_ease-in-out_infinite]":""}"
-							src="https://media.discordapp.net/attachments/1123335980074663936/1164590657545969784/minilogocr.webp?ex=6543c491&is=65314f91&hm=6b88ad5ea2464b4a6ba0a2c67fb3dcfa1881b8e4a06032080dd1a73d87bbfe30&=&width=530&height=487"
-							alt="ΣΙΤ"
-						/></button
-					><div data-popup="popupLogo" class="p-2 card z-10">
-						<div class="arrow bg-gradient-to-l from-transparent to-blue-400"></div>
-						<p>Πάτα για να πας πίσω!</p>
-					</div>
-				</svelte:fragment>
-				<svelte:fragment slot="trail">
+			<header class="topbar print:hidden">
+				<a href="/" class="brand" aria-label="Αρχική">
+					<svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="var(--line)" stroke-width="1.5" /><path d="M12 12 L12 1 A11 11 0 0 1 22.5 15.2 Z" fill="var(--accent)" /><path d="M12 12 L22.5 15.2 A11 11 0 0 1 6 21.3 Z" fill="var(--blue)" opacity=".85" /><circle cx="12" cy="12" r="3.2" fill="var(--bg)" /></svg>
+					<span>Σιτηρέσια</span>
+				</a>
+				<nav aria-label="Κύρια πλοήγηση">
+					<a href="/newration/linear" aria-current={$page.url.pathname === '/newration/linear' ? 'page' : undefined}>Νέο σιτηρέσιο</a>
+					{#if authState.user}
+						<a href="/newration" aria-current={$page.url.pathname === '/newration' ? 'page' : undefined}>Χειροκίνητα</a>
+						<a href="/feeds" aria-current={$page.url.pathname.startsWith('/feeds') ? 'page' : undefined}>Τροφές</a>
+						<a href="/rations" aria-current={$page.url.pathname.startsWith('/ration') ? 'page' : undefined}>Σιτηρέσια μου</a>
+					{/if}
+					<a href="/about" aria-current={$page.url.pathname === '/about' ? 'page' : undefined}>Πληροφορίες</a>
+					{#if authState.user}
+						<button aria-label="Μενού χρήστη" class="user" use:popup={popupUser}>
+							<svg width="22" height="22" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13a8.949 8.949 0 0 1-4.951-1.488A3.987 3.987 0 0 1 9 13h2a3.987 3.987 0 0 1 3.951 3.512A8.949 8.949 0 0 1 10 18Z"/></svg>
+						</button>
+						<div class="card p-2 z-20 text-base" data-popup="popupUser">
+							<ol class="space-y-1">
+								<li><a class="hover:underline" href="/profile">Προφίλ</a></li>
+								<li><button class="hover:underline" onclick={logout}>Αποσύνδεση</button></li>
+							</ol>
+						</div>
+					{:else}
+						<a href="/">Σύνδεση</a>
+					{/if}
+				</nav>
+			</header>
 
-
-				<div class="print:hidden flex justify-between text-xs sm:text-base sm:space-x-10 sm:pr-2">
-						<TabGroup class="text-slate-400" active="font-bold text-white"  hover="hover:variant-ghost-surface">
-							<TabAnchor href="/" selected={$page.url.pathname === '/'}>Αρχική</TabAnchor>
-							{#if authState.user}
-							<TabAnchor class="" selected={$page.url.pathname.includes("newration")}
-								><button aria-label="Solve Menu" use:popup={popupSolve}>Επίλυση</button>
-								<div class="p-2 rounded-lg variant-filled-secondary text-lg  z-10" data-popup="popupSolve">
-									<div class="arrow variant-filled-secondary"></div>
-									<ol>
-										<li>
-											<a class="hover:underline hover:bg-teal-400 hover:rounded-lg hover:shadow-lg" href="/newration">Χειροκίνητα</a>
-										</li>
-										<li>
-											<a class="hover:underline hover:bg-teal-400 hover:rounded-lg hover:shadow-lg" href="/newration/linear">Αυτόματα</a>
-										</li>
-									</ol>
-								</div>
-							</TabAnchor>
-							{/if}
-							<TabAnchor
-								class="overflow-clip"
-								href="/about"
-								selected={$page.url.pathname === '/about'}>Πληροφορίες</TabAnchor
-							>
-						</TabGroup>
-						<div class="flex flex-col">
-							{#if authState.user}
-							<button aria-label="User Menu" class="  rounded-full" use:popup={popupUser}
-								><svg class="w-10 h-8 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
-										<path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13a8.949 8.949 0 0 1-4.951-1.488A3.987 3.987 0 0 1 9 13h2a3.987 3.987 0 0 1 3.951 3.512A8.949 8.949 0 0 1 10 18Z"/>
-									  </svg></button
-							>
-							
-							<div in:fly={{x:200,duration:500}} class="p-2 rounded-lg variant-filled-secondary absolute text-lg top-0 left-0 z-10" data-popup="popupUser">
-								<div class="arrow variant-filled-secondary"></div>
-								<ol>
-									<li>
-										<a class="hover:underline hover:bg-teal-400 hover:rounded-lg hover:shadow-lg" href="/profile">Επεξεργασία</a>
-									</li>
-									<li>
-										<button class="hover:underline hover:bg-teal-400 hover:rounded-lg hover:shadow-lg" onclick={logout} >Αποσύνδεση</button>
-									</li>
-								</ol>
-							</div>
-							{/if}</div>
-					</div>
-
-
-				</svelte:fragment>
-			</AppBar>
-			 
 			{#if authState.user?.name == ''}
 				<div
 					class="w-fit text-center  mx-auto bg-red-500 bg-opacity-50 rounded-xl shadow-xl mt-1 text-lg print:hidden"
@@ -191,7 +130,7 @@
 		</svelte:fragment>
 		<!-- Page Route Content -->
 		<div
-			class="container h-full mx-auto md:w-full flex justify-center text-center items-center my-5 overflow-x-hidden hide-scrollbar"
+			class="container h-full mx-auto md:w-full flex justify-center text-center items-center my-5 overflow-x-clip hide-scrollbar"
 		>
 			<div class="w-full">
 				{@render children()}
@@ -219,11 +158,11 @@
 						<p class="whitespace-pre-line"> & </p><a class="hover:underline" href="https://www.ee.auth.gr">ΤΗΜΜΥ ΑΠΘ</a></div><br />
 						<div class="text-slate-100 dark:text-secondary-300 print:hidden">
 							© {new Date().getFullYear()} | Developed with
-							<a class="text-primary-500 hover:underline" href="https://kit.svelte.dev/"
+							<a class="underline" href="https://kit.svelte.dev/"
 								>SvelteKit</a
 							>
 							and
-							<a class="text-primary-500 hover:underline" href="https://pocketbase.io">PocketBase</a
+							<a class="underline" href="https://pocketbase.io">PocketBase</a
 							>
 						</div>
 						<div class="hidden italic print:block">
@@ -245,5 +184,54 @@
 {/if}
 
 <style>
-
+	.topbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 8px max(16px, calc((100vw - 1250px) / 2));
+		border-bottom: 1px solid var(--line);
+		background: var(--bg);
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font: 700 19px/1 var(--sans);
+		letter-spacing: -0.02em;
+		color: var(--ink);
+		min-height: 44px;
+	}
+	.mark {
+		display: block;
+		flex: none;
+	}
+	nav {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		overflow-x: auto;
+		max-width: 100%;
+		scrollbar-width: none;
+	}
+	nav a,
+	nav .user {
+		white-space: nowrap;
+		padding: 10px 10px;
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		color: var(--muted);
+		font-size: 15px;
+		border-bottom: 2px solid transparent;
+	}
+	nav a:hover,
+	nav .user:hover {
+		color: var(--ink);
+	}
+	nav a[aria-current='page'] {
+		color: var(--ink);
+		border-bottom-color: var(--accent);
+	}
 </style>
