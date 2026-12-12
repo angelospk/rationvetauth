@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { fly } from "svelte/transition";
+	import Architecture from "$lib/figures/Architecture.svelte";
 
 
 let tab:string="lab"
@@ -32,3 +33,23 @@ onMount(()=>{mounted=true;})
   Έτσι, με την βοήθεια μελών του εργαστηρίου διατροφής της κτηνιατρικής ΑΠΘ (Γιάννης και Στέλλα) αλλά και την αμέριστη βοήθεια του αναπληρωτή καθηγητή κ. Γιάννενα Ηλία προχωρήσαμε στην δημιουργία διαδικτυακής σελίδας για την διαμόρφωση των ζωοτροφών και δημιουργία σιτηρεσίων έτσι ώστε να έχουμε μεγιστοποίηση της απόδοσης των ζώων αλλά και ελαχιστοποίηση του κόστους.
   </p>
   {/if}
+
+<section class="built" aria-labelledby="built-h">
+	<h2 id="built-h">Πώς είναι φτιαγμένη η εφαρμογή</h2>
+	<Architecture />
+</section>
+
+<style>
+	.built {
+		max-width: 1100px;
+		margin: 48px auto 24px;
+		padding: 0 16px;
+		text-align: left;
+	}
+	.built h2 {
+		font: 650 22px/1.2 var(--sans);
+		letter-spacing: -0.012em;
+		color: var(--ink);
+		margin-bottom: 16px;
+	}
+</style>

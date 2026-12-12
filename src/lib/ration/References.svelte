@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EpsilonFigure from '$lib/figures/EpsilonFigure.svelte';
 	// Sources behind the numbers on this page. DOIs checked on Crossref, 2026-12-12.
 	const refs = [
 		{
@@ -50,6 +51,7 @@
 		το φθηνότερο μείγμα με αποτύπωμα έως ένα όριο. Το αποτύπωμα αφορά την παραγωγή των τροφών
 		(«από το λίκνο ως την πύλη»), όχι τις εκπομπές του ζώου.
 	</p>
+	<EpsilonFigure />
 	<ol>
 		{#each refs as r}
 			<li>
@@ -95,8 +97,9 @@
 		color: var(--ink);
 	}
 	a {
-		color: var(--blue);
+		color: var(--ink);
 		text-decoration: underline;
+		text-decoration-color: var(--line);
 		text-underline-offset: 2px;
 		margin-left: 4px;
 		overflow-wrap: anywhere;

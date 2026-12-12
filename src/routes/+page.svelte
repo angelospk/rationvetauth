@@ -1,22 +1,9 @@
 <script lang="ts">
 	import { authState } from '$lib/pocketbase.svelte';
 	import HeroMix from '$lib/HeroMix.svelte';
+	import HowItWorks from '$lib/figures/HowItWorks.svelte';
 	import LoginComponent from './login/LoginComponent.svelte';
 
-	const steps = [
-		{
-			title: 'Απαιτήσεις του ζώου',
-			text: 'Διάλεξε είδος, κατηγορία και στάδιο. Οι ελάχιστες και μέγιστες τιμές θρεπτικών συστατικών συμπληρώνονται από πίνακες αναφοράς.'
-		},
-		{
-			title: 'Τροφές και τιμές',
-			text: 'Πρόσθεσε τις τροφές που έχεις, με την τιμή τους ανά κιλό και, αν θέλεις, όρια συμμετοχής στο μείγμα.'
-		},
-		{
-			title: 'Κόστος ή αποτύπωμα',
-			text: 'Ο γραμμικός προγραμματισμός βρίσκει το φθηνότερο μείγμα. Η καμπύλη δείχνει πόσο CO₂-eq γλιτώνεις για λίγο μεγαλύτερο κόστος.'
-		}
-	];
 </script>
 
 <div class="home">
@@ -40,15 +27,7 @@
 
 	<section id="steps" class="steps" aria-labelledby="steps-h">
 		<h2 id="steps-h">Πώς δουλεύει</h2>
-		<ol>
-			{#each steps as s, i}
-				<li>
-					<span class="num">{i + 1}</span>
-					<h3>{s.title}</h3>
-					<p>{s.text}</p>
-				</li>
-			{/each}
-		</ol>
+		<HowItWorks />
 	</section>
 
 	<section class="account" aria-labelledby="account-h">
@@ -93,12 +72,8 @@
 		font: 650 24px/1.2 var(--sans);
 		letter-spacing: -0.015em;
 	}
-	h3 {
-		font: 600 17px/1.3 var(--sans);
-	}
 	.eyebrow,
 	.muted,
-	.steps p,
 	.lead {
 		color: var(--muted);
 	}
@@ -157,25 +132,6 @@
 	.steps {
 		border-top: 1px solid var(--line);
 		padding: 40px 0;
-	}
-	.steps ol {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 40px;
-		margin-top: 24px;
-	}
-	.steps li {
-		display: grid;
-		gap: 8px;
-		align-content: start;
-	}
-	.num {
-		font: 600 14px/1 var(--sans);
-		color: var(--muted);
-		font-variant-numeric: tabular-nums;
-	}
-	.steps p {
-		max-width: 38ch;
 	}
 	.account {
 		border-top: 1px solid var(--line);
@@ -244,10 +200,6 @@
 		}
 		.hero {
 			padding: 32px 0 40px;
-		}
-		.steps ol {
-			grid-template-columns: 1fr;
-			gap: 28px;
 		}
 	}
 	@media (max-width: 600px) {
