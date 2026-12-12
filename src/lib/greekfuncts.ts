@@ -29,7 +29,7 @@ export function transformObject(inputObj: object) {
     // Check if value is a number
     if (typeof value === 'number') {
       transformedValue.value = value;
-      transformedValue.type = '=';
+      transformedValue.type = '>';
     }
     // Check if value is a string
     else if (typeof value === 'string') {

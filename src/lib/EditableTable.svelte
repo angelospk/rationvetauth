@@ -4,31 +4,22 @@
 	import TableEditButtons from './TableEditButtons.svelte';
 
 	import { normalizeGreek } from './greekfuncts';
-	import {
-		AccordionItem,
-		Accordion,
-		type AutocompleteOption,
-		type ModalSettings
-	} from '@skeletonlabs/skeleton';
+	import { type AutocompleteOption } from '@skeletonlabs/skeleton';
 	import { appState } from '$lib/stores/data.svelte';
 	import { authState, pb } from '$lib/pocketbase.svelte';
 	import type {
 		AnimalReqs,
 		Column,
 		Feed,
-		FeedConstraint,
 		State,
 		TableState
 	} from '$lib/stores/types';
 	import TablePlaceHolder from '$lib/TablePlaceHolder.svelte';
 	import { getModalStore, getToastStore } from '@skeletonlabs/skeleton';
-	import { SlideToggle, type ToastSettings } from '@skeletonlabs/skeleton';
+	import { type ToastSettings } from '@skeletonlabs/skeleton';
 	import { onMount } from 'svelte';
 
-	import { formatNumber } from './greekfuncts';
 	import type { Snapshot } from '../routes/$types';
-	import solveLP from './testSolver';
-	import { fade, fly, blur } from 'svelte/transition';
 
 	let {
 		rationName = $bindable(''),
@@ -106,13 +97,6 @@
 		...appState.userFeeds.filter((x) => inputChipListUser.includes(x.Title))
 	]);
 
-	let feedConstraints = $state<FeedConstraint[]>([]);
-
-	$effect(() => {
-		feedConstraints = [...appState.userFeeds, ...appState.feeds].map((x) => {
-			if (x.Title) return { Title: x.Title, has: false };
-		}).filter(x => x !== undefined) as FeedConstraint[];
-	});
 
 	let minimalSelected = $derived(!ratiosSelected
 		? selected.map((item) => {
@@ -334,7 +318,6 @@
 		keywords: normalizeGreek(x.Title || "")
 	})) as AutocompleteOption<string, unknown>[]);
 
-	let result = $state<any>();
 </script>
 
 {#if appState.feeds.length > 0 && appState.metrics.length > 0}
@@ -366,103 +349,3 @@
 	bind:metricsAutocomplete
 	bind:userFoodAutocomplete
 />
-{#if linear}
-	<div class="heading print:hidden">
-		<h2>Βήμα 4: Επίλυση</h2>
-	</div>
-	<div class="info" style="">
-		Σημείωση: Πατήστε το κουμπί τις αυτόματης επίλυσης αφού διάλεξτε τροφές και εισάγετε τις
-		αντίστοιχες τιμές τους.<br />
-	</div>
-
-	{#if selected.length > 0 && (requirements as any).reqs.length > 0 && !test}
-		<Accordion>
-			<AccordionItem>
-				{#snippet summary()}
-					<div class="flex justify-center text-center mx-auto text-red-400">
-						<p class="text-slate-100">Περιορισμοί Τροφών:</p>
-					</div>
-				{/snippet}
-				{#snippet content()}
-					<div class="flex-container place-center justify-center card p-2 mx-auto gap-2">
-						{#each feedConstraints.filter((x) => inputChipList
-								.concat(inputChipListUser)
-								.includes(x.Title)) as cons}
-							<div in:fly={{ x: 100, duration: 300 }} class="inline-flex p-2 gap-x-1">
-								<SlideToggle size="sm" name="toggle" bind:checked={cons.has} />
-								<p class="mr-2">{cons.Title}</p>
-								{#if !cons.has}
-									<div class="inline-flex" in:blur={{ amount: 5, duration: 300 }}>
-										<input type="number" readonly value="0" />
-										<p class="mx-1">-</p>
-										<input type="number" value="100" readonly />
-									</div>
-								{:else}
-									<div class="inline-flex" in:blur={{ amount: 5, duration: 300 }}>
-										<input min="0" max="100" type="number" bind:value={cons.low} />
-										<p class="mx-1">-</p>
-										<input type="number" min="0" max="100" bind:value={cons.high} />
-										<p class="ml-1">%</p>
-									</div>
-								{/if}
-							</div>
-						{/each}
-					</div>
-				{/snippet}
-			</AccordionItem>
-		</Accordion>
-		<button
-			class="koumpi mb-3"
-			onclick={async () => {
-				solved = false;
-				// empty result
-				result = {};
-
-				let r = await solveLP(
-					selected,
-					(requirements as any).reqs,
-					feedConstraints.filter((x) => inputChipList.concat(inputChipListUser).includes(x.Title))
-				);
-				result = r.result;
-				if (result?.status && result.status == 5 || result.status==4) {
-					selected.forEach((feed, i) => {
-						feed.ratio = result.vars[`x${i}`];
-					});
-					solved=true
-					solved=result.status==5?true:false||false
-				} else {
-					solved = false;
-				}
-			}}>Προσπάθεια Αυτόματης Επίλυσης<sup>2</sup></button
-		>
-	{:else}
-		<button class="btn bg-gray-400">Προσπάθεια Αυτόματης Επίλυσης<sup>1</sup></button>
-	{/if}
-	{#if result != undefined}
-		{#if solved}
-			<div class="rounded-full bg-green-400 p-4 max-w-lg mx-auto">
-				Επιτυχής επίλυση.<br />Συνολικό κόστος (για {totalWeight} κιλά): {formatNumber(result?.z) ||
-					''}
-			</div>
-		{:else}
-			<div class="p-4 bg-error-400 rounded-full max-w-lg mx-auto">
-				Το σιτηρέσιο δεν μπόρεσε να επιλυθεί. Δοκιμάστε να τροποποιήσετε τις τροφές ή να χαλαρώσετε
-				τις λειτουργικές απαιτήσεις ή τους περιορισμούς τροφών.
-			</div>
-		{/if}
-	{/if}
-{/if}
-
-<style lang="postcss">
-	.info {
-		@apply my-2 bg-secondary-400 rounded-lg print:hidden mx-auto max-w-lg;
-	}
-	.heading {
-		font-size: x-large;
-		margin-top: 1rem;
-		@apply underline;
-	}
-	.btn {
-		@apply print:hidden;
-	}
-</style>
