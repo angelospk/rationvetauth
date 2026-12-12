@@ -14,8 +14,8 @@
 	--theme-font-family-heading: 'Manrope', system-ui, sans-serif;
 }
 
-/* Design system (docs/DESIGN.md): one dark palette for the whole app.
-   Older pages use white text, so the app stays dark. */
+/* Design tokens. Dark is the default; data-mode="light" on <html> switches the palette.
+   app.html sets data-mode before first paint (saved choice, else the system setting). */
 :root {
 	color-scheme: dark;
 	--bg: #14171b;
@@ -32,6 +32,21 @@
 	--sans: 'Manrope', system-ui, sans-serif;
 	--radius: 3px;
 	--shadow: none;
+}
+
+:root[data-mode='light'] {
+	color-scheme: light;
+	--bg: #f6f4ef;
+	--surface: #ffffff;
+	--card: #ffffff;
+	--card-2: #ece9e2;
+	--ink: #1c1e22;
+	--muted: #585e68;
+	--line: #d3cfc6;
+	--accent: #eab057;
+	--accent-ink: #1b1508;
+	--blue: #2c6a97;
+	--red: #b23a26;
 }
 
 body {
@@ -68,6 +83,17 @@ button:active {
 	font-family: var(--sans);
 	font-weight: 650;
 	letter-spacing: -0.022em;
+}
+/* Skeleton form controls and legacy tables follow the tokens in both themes. */
+.input,
+.select,
+.textarea {
+	background: var(--surface) !important;
+	color: var(--ink) !important;
+	border: 1px solid var(--line) !important;
+}
+.input::placeholder {
+	color: var(--muted);
 }
 .koumpi {
 	@apply btn print:hidden;

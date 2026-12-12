@@ -109,7 +109,7 @@
 			<AccordionItem>
 				{#snippet lead()}
 					<svg
-						class="w-6 h-6 text-slate-200"
+						class="w-6 h-6 text-[color:var(--ink)]"
 						aria-hidden="true"
 						xmlns="http://www.w3.org/2000/svg"
 						fill="none"
@@ -144,7 +144,7 @@
 		<AccordionItem>
 			{#snippet lead()}
 				<svg
-					class="w-6 h-6 text-slate-100"
+					class="w-6 h-6 text-[color:var(--ink)]"
 					aria-hidden="true"
 					xmlns="http://www.w3.org/2000/svg"
 					fill="none"

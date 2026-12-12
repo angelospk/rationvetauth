@@ -10,7 +10,7 @@
   </svg></div>
 
 <h1 class="my-20"> 
-	<strong class="  bg-gradient-to-br from-transparent to-red-700 text-white text-xs p-4 rounded-full shadow-md sm:text-xl">
+	<strong class="  bg-red-700 text-white text-xs p-4 rounded-full shadow-md sm:text-xl">
 		Δεν είσαι συνδεδεμένος! Συνδέσου και ξαναδοκίμασε.
 	</strong>
 </h1>

@@ -21,6 +21,8 @@
 	import ParetoChart from '$lib/ration/ParetoChart.svelte';
 	import MixDisc, { MIX_COLORS } from '$lib/ration/MixDisc.svelte';
 	import References from '$lib/ration/References.svelte';
+	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
+	import { goto } from '$app/navigation';
 
 	const toastStore = getToastStore();
 	const ANIMALS: Record<string, string> = { poultry: 'Πουλερικά', swine: 'Χοίροι', custom: 'Δικές μου απαιτήσεις' };
@@ -256,11 +258,10 @@
 		return `Με ${nf(extra)} € επιπλέον ανά παρτίδα (+${nf((100 * extra) / cheapest.cost, 1)}%), το αποτύπωμα πέφτει κατά ${nf(cut, 1)}% σε σχέση με τη φθηνότερη λύση.`;
 	});
 
-	async function save() {
-		if (!optimal || !authState.user) return;
-		const record = buildSavedState({
+	function savedState() {
+		return buildSavedState({
 			rationName: rationName || 'Σιτηρέσιο ' + date,
-			producerName: producerName || authState.user.name || '',
+			producerName: producerName || authState.user?.name || '',
 			date,
 			totalWeight: solvedBatch,
 			rows: solvedRows.map((r, i) => ({
@@ -269,10 +270,27 @@
 				footprint: parseNum(r.fp),
 				amount: optimal!.amounts[i]
 			})),
-			requirements: optimal.checks.map((c) => ({ Title: c.Title, type: c.type, value: c.target, topValue: c.topValue })),
-			costPerKg: optimal.costPerKg,
-			footprint: optimal.footprint
+			requirements: optimal!.checks.map((c) => ({ Title: c.Title, type: c.type, value: c.target, topValue: c.topValue })),
+			costPerKg: optimal!.costPerKg,
+			footprint: optimal!.footprint
 		});
+	}
+
+	/** Hand the solved mix to the manual table (read once by /newration). */
+	function continueManually() {
+		if (!optimal || stale) return;
+		try {
+			sessionStorage.setItem('rv.handoff', JSON.stringify(savedState()));
+		} catch {
+			message = 'Ο φυλλομετρητής δεν επιτρέπει τη μεταφορά. Αποθήκευσε το σιτηρέσιο και άνοιξέ το από «Σιτηρέσια μου».';
+			return;
+		}
+		goto('/newration');
+	}
+
+	async function save() {
+		if (!optimal || !authState.user) return;
+		const record = savedState();
 		try {
 			const saved = await pb.collection('rations').create({ ...record, user: authState.user.id });
 			appState.userRations = [...appState.userRations, saved as any];
@@ -298,7 +316,10 @@
 
 <div class="ws">
 	<div class="title">
-		<h1>Νέο σιτηρέσιο</h1>
+		<div class="tleft">
+			<h1>Νέο σιτηρέσιο</h1>
+			<ModeSwitch current="auto" />
+		</div>
 		<div class="tright">
 			{#if selection}<span class="muted">{selection}</span>{/if}
 			<a class="jump" href="#result">Αποτέλεσμα ↓</a>
@@ -578,6 +599,7 @@
 
 				<div class="actions">
 					{#if authState.user}<button class="ghostbtn" onclick={save} disabled={stale}>Αποθήκευση</button>{/if}
+					<button class="ghostbtn" onclick={continueManually} disabled={stale}>Συνέχισε χειροκίνητα</button>
 					<button class="link" onclick={() => window.print()} disabled={stale}>Εκτύπωση</button>
 				</div>
 			{/if}
@@ -642,6 +664,10 @@
 		gap: 12px;
 		flex-wrap: wrap;
 		padding: 18px 0 26px;
+	}
+	.tleft {
+		display: grid;
+		gap: 14px;
 	}
 	.tright {
 		display: flex;
@@ -1023,7 +1049,7 @@
 		bottom: 0;
 		z-index: 30;
 		padding: 12px max(16px, calc((100vw - 1250px) / 2 + 16px)) max(12px, env(safe-area-inset-bottom));
-		background: #20252c;
+		background: var(--card-2);
 		border-top: 1px solid var(--line);
 	}
 	.dockrow {

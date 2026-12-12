@@ -37,7 +37,7 @@
 	<div class="flex items-center w-full max-w-lg px-6 mx-auto">
 		<div class="flex-1">
 			<div class="text-center my-4">
-				<h1 class="text-slate-100 dark:text-gray-300 text-3xl">Δημιουργία Λογαριασμού</h1>
+				<h1 class="text-[color:var(--ink)] dark:text-gray-300 text-3xl">Δημιουργία Λογαριασμού</h1>
 			</div>
 
 			<div class="mt-8">
@@ -68,7 +68,7 @@
 					}}
 				>
 					<div class="flex justify-center">
-						<p class="text-xl text-slate-100 pt-4 mr-5">Είμαι:</p>
+						<p class="text-xl text-[color:var(--ink)] pt-4 mr-5">Είμαι:</p>
 						<div>
 							<RadioGroup active="variant-filled-success" hover="hover:variant-soft-success">
 								<RadioItem bind:group={val} name="justify" value={0}>Ιδιώτης</RadioItem>
@@ -79,7 +79,7 @@
 					<div>
 						<label
 							for="email"
-							class="block mb-2 text-xl text-slate-100 dark:text-gray-200 text-left">Email</label
+							class="block mb-2 text-xl text-[color:var(--ink)] dark:text-gray-200 text-left">Email</label
 						>
 						<input
 							type="email"
@@ -96,7 +96,7 @@
 						<div>
 							<label
 								for="name"
-								class="block my-3 text-xl text-slate-100 dark:text-gray-200 text-left"
+								class="block my-3 text-xl text-[color:var(--ink)] dark:text-gray-200 text-left"
 								>Όνοματεπώνυμο (προεραιτικό)</label
 							>
 							<input
@@ -113,7 +113,7 @@
 						<div>
 							<label
 								for="name"
-								class="block my-3 text-xl text-slate-100 dark:text-gray-200 text-left">ΑΕΜ</label
+								class="block my-3 text-xl text-[color:var(--ink)] dark:text-gray-200 text-left">ΑΕΜ</label
 							>
 							<input
 								type="text"
@@ -129,7 +129,7 @@
 
 					<div class="mt-6">
 						<div class="flex justify-between mb-2">
-							<label for="password" class=" text-slate-100 text-xl dark:text-gray-200"
+							<label for="password" class=" text-[color:var(--ink)] text-xl dark:text-gray-200"
 								>Κωδικός</label
 							>
 						</div>
@@ -168,14 +168,14 @@
 						{/if}
 					</div>
 
-					<p class="my-3 text-slate-100">ή</p>
+					<p class="my-3 text-[color:var(--ink)]">ή</p>
 					<div class="flex space-x-5">
 						<SignInGoogle text={'Κάνε έγγραφή με'} />
 						<SignInFacebook text={'Κάνε εγγραφή με'} />
 					</div>
 				</form>
 				<hr class="my-6" />
-				<p class="mt-6 text-slate-200 text-lg rounded-full text-center">
+				<p class="mt-6 text-[color:var(--ink)] text-lg rounded-full text-center">
 					Έχεις λογαριασμό; <a
 						href="/login"
 						class="text-blue-400 focus:outline-none focus:underline hover:underline">Κάνε σύνδεση</a

@@ -17,7 +17,7 @@
     })
 
 </script>
-<SlideToggle class="text-white text-xl mx-auto" name="slider-label" onchange={async()=>{
+<SlideToggle class="text-xl mx-auto" name="slider-label" onchange={async()=>{
     try {
         await pb.collection('settings').update("ucz1zj2wgphtqc3", {test:selected})
     toastStore.trigger({message:`Επιτυχής ${selected?"ενεργοποίηση":"απενεργοποίηση"} διαδικασίας τεστ`, background:"bg-green-400", timeout:3000})

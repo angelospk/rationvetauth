@@ -63,7 +63,7 @@
 	};
 </script>
 
-<div class="text-center max-w-3xl mx-auto print:hidden text-slate-50">
+<div class="text-center max-w-3xl mx-auto print:hidden text-[color:var(--ink)]">
 	<Accordion>
 		<AccordionItem>
 			{#snippet lead()}

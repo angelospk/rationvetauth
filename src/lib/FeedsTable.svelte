@@ -284,6 +284,9 @@
 	}
 
 	onMount(() => {
+		// Only a passed-in ration fills the table. Without one (EditableTable binds selected and
+		// columns itself), writing the empty default here would wipe a state loaded by the parent.
+		if (!ration.tableState?.selfeeds?.length) return;
 		readState(ration.tableState).then((r) => {
 			columns = r.columns;
 			selected = r.selected;
@@ -292,10 +295,10 @@
 </script>
 
 <!-- Table for feedstuff entry -->
-<div class="flex space-x-5 md:space-x-10 justify-center print:hidden text-slate-100">
+<div class="tbtns flex space-x-5 md:space-x-10 justify-center print:hidden">
 	<button aria-label="Add Feed" class="shadow-xl rounded-full my-3 stroke-red-500 fill-red-500" use:popup={popupClick}
 		><svg
-			class="w-8 h-8 hover:fill-red-300 text-secondary-500 stroke-slate-300"
+			class="w-8 h-8 stroke-current"
 			aria-hidden="true"
 			xmlns="http://www.w3.org/2000/svg"
 			fill="none"
@@ -311,10 +314,10 @@
 	>
 	<button
     aria-label="Table Options"
-		class="btn-sm rounded-full my-3 variant-ghost-secondary  hover:text-white hover:bg-gradient-to-br variant-gradient-tertiary-secondary hover:scale-105 hover:duration-1000 duration-1000"
+		class="btn-sm rounded-full my-3 optbtn"
 		use:popup={optionsClick}
 		><svg
-			class="w-6 h-6 hover:fill-gray-700 text-secondary-500 dark:text-white stroke-slate-300"
+			class="w-6 h-6 stroke-current"
 			aria-hidden="true"
 			xmlns="http://www.w3.org/2000/svg"
 			fill="none"
@@ -397,7 +400,7 @@
 <div class="overflow-x-auto rounded-md">
 	<table
 		in:blur={{ amount:3, duration: 300 }}
-		class="bg-white w-full table-row-checked"
+		class="rtable w-full"
 		title={authState.user
 			? 'Πίνακας Σιτηρεσίου'
 			: 'Συνδέσου για να τον επεξεργαστείς και να τον αποθηκεύσεις!'}
@@ -405,11 +408,11 @@
 		<!-- Table headers -->
 		<thead>
 			{#if requirements.hasOwnProperty('ΚΤ')}
-				<tr class="bg-gray-200 text-gray-700 text-lg">
+				<tr>
 					<th colspan="5">ΚΤ: {requirements.ΚΤ || ''} g/μέρα</th>
 				</tr>
 			{/if}
-			<tr class="bg-stone-400 text-gray-700">
+			<tr>
 				{#if linear}
 					<th class="text-primary w-min">Τιμή</th>
 				{/if}
@@ -440,13 +443,13 @@
 				{/each}
 			</tr>
 			{#if tableOptions.displayUnits.visible}
-				<tr class="text-gray-700 bg-green-100 text-sm">
+				<tr>
 					{#if linear}
 						<td class="w-min">€/kg</td>
 					{/if}
 					{#each columns as column}
 						{#if column.Title == 'Title'}
-							<td class="text-black-700 w-min">Μονάδες</td>
+							<td class="w-min">Μονάδες</td>
 						{:else if column.Title == 'weight'}
 							{#if tableOptions.ratios.visible}
 								<td>%</td>
@@ -474,7 +477,7 @@
 						</td>
 					{/if}
 					<td>
-						<span class="w-min text-gray-500 text-sm">{feed.Title}</span>
+						<span class="w-min">{feed.Title}</span>
 					</td>
 					<td
 						>{#if edit}
@@ -497,7 +500,7 @@
 										}}
 									>
 										<svg
-											class="w-6 h-6 text-gray-800 dark:text-white"
+											class="w-6 h-6"
 											aria-hidden="true"
 											xmlns="http://www.w3.org/2000/svg"
 											fill="currentColor"
@@ -539,7 +542,7 @@
 		</tbody>
 		<tfoot>
 			{#if tableOptions.displayPercentage.visible}
-				<tr class="bg-gray-200 text-gray-700">
+				<tr>
 					{#if linear}
 						<td class=" w-min text-sm"></td>
 					{/if}
@@ -557,7 +560,7 @@
 				</tr>
 			{/if}
 			{#if tableOptions.displayDMPercentage.visible}
-				<tr class="bg-gray-200 text-gray-700">
+				<tr>
 					{#if linear}
 						<td class=" w-min text-sm"></td>
 					{/if}
@@ -575,7 +578,7 @@
 				</tr>
 			{/if}
 			{#if tableOptions.ratios.visible}
-				<tr  class="bg-gray-300 text-gray-700 text-lg">
+				<tr>
 					{#if linear}
 						<td class=" w-min"></td>
 					{/if}
@@ -589,7 +592,7 @@
 						{/if}
 					{/each}
 				</tr>
-				<tr  class="bg-gray-300 text-gray-700">
+				<tr>
 					{#if linear}
 						<td class=" w-min">{formatNumber(sum.price) || ''}</td>
 					{/if}
@@ -612,7 +615,7 @@
 					{/each}
 				</tr>
 			{:else}
-				<tr class="bg-gray-300 text-gray-700 text-lg">
+				<tr>
 					{#if linear}
 					{#key selected}	
 					<td class=" w-min">{formatNumber(sum.price) || ''}</td>
@@ -629,7 +632,7 @@
 			{/if}
 
 			{#if Object.keys(requirements).length > 0}
-				<tr class="bg-gray-300 mt-2 text-gray-700 text-lg">
+				<tr>
 					<td></td>
 					{#each columns as column}
 						{#if column.Title == 'Title'}
@@ -650,29 +653,59 @@
 </div>
 
 <style lang="postcss">
-	/* input[type='number'] {
-		width: 4.5rem;
-	} */
-	th {
-		background-color: aqua;
-		border: 1px dotted black;
+	/* The ration table follows the theme tokens (app.postcss) in light and dark mode. */
+	.tbtns,
+	.optbtn {
+		color: var(--ink);
 	}
+	.optbtn {
+		border: 1px solid var(--line);
+	}
+	.rtable {
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+	th,
 	td {
-		border: 1px dotted black;
-		background-color: paleturquoise;
+		border: 1px solid var(--line);
+		padding: 5px 8px;
+		color: var(--ink);
+		background: var(--surface);
 	}
-
+	th {
+		background: var(--card-2);
+		font-weight: 600;
+	}
+	thead tr:last-child td {
+		color: var(--muted);
+		font-size: 13px;
+	}
+	tfoot td {
+		background: var(--card-2);
+		font-weight: 600;
+	}
+	tbody tr:hover td {
+		background: var(--card-2);
+	}
 	input[type='number'] {
-		background-color: paleturquoise;
+		width: 4.5rem;
+		background: transparent;
+		color: var(--ink);
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		text-align: right;
+	}
+	input[type='number']:focus {
+		outline: none;
+		border-bottom-color: var(--blue);
 	}
 	@media print {
-		/* Hide buttons and explanatory text */
-
 		th,
 		td {
 			border: 1px solid black;
+			color: black;
+			background: white;
 		}
-
-		/* Adjust table layout for printing */
 	}
 </style>

@@ -286,6 +286,7 @@
 			let t = stage2Read?.tableState;
 			producerName = stage2Read?.producerName ?? "";
 			rationName = stage2Read?.rationName ?? "";
+			if (stage2Read?.totalWeight > 0) totalWeight = stage2Read.totalWeight;
 			if (t) {
 				readState(t).then((r) => {
 					inputChipList = r.inputChipList;

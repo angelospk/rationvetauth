@@ -16,6 +16,7 @@
 	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
+	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'Δεν μπόρεσε να αποθηκευτεί το σιτηρέσιο.',
@@ -60,6 +61,19 @@
 	}
 	let mounted = $state(false);
 	onMount(() => {
+		// A mix handed over from the automatic page ("Συνέχισε χειροκίνητα"), read once.
+		try {
+			const raw = sessionStorage.getItem('rv.handoff');
+			if (raw) {
+				sessionStorage.removeItem('rv.handoff');
+				record = JSON.parse(raw) as State;
+				rationName = record.rationName ?? '';
+				producerName = record.producerName ?? producerName;
+				loadedTable = true;
+			}
+		} catch {
+			/* no handoff: start with an empty table */
+		}
 		mounted = true;
 	});
 	async function loadration() {
@@ -85,21 +99,9 @@
 
 <div class="hide-scrollbar">
 	{#if mounted}
-		<div in:fly={{ y: -200, duration: 1000 }} class="print:hidden">
-			<p class="text-xl md:text-3xl lg:text-4xl mb-2 heading">
-				Χειροκίνητος Υπολογισμός Σιτηρεσίου
-			</p>
-			<div class="justify-center inline-flex mb-4">
-				<a href="/newration/linear"
-					><div
-						class="mx-auto rounded-full hover:underline hover:bg-gray-200 hover:bg-opacity-75 hover:ring-2 btn outline-dotted outline-1"
-					>
-						<p class="md:text-lg">Αυτόματη Επίλυση</p>
-						<p class="text-xs -mb-1">με χρήση γραμμικού προγραμματισμού</p>
-					</div></a
-				>
-			</div>
-			<hr />
+		<div class="mtitle print:hidden">
+			<h1>Νέο σιτηρέσιο</h1>
+			<ModeSwitch current="manual" />
 		</div>
 	{/if}
 	{#if mounted}
@@ -108,7 +110,7 @@
 			id="FeedRationForm"
 			onsubmit={(e) => e.preventDefault()}
 		>
-			<div class="heading text-3xl print:hidden">
+			<div class="step print:hidden">
 				<h2>Βήμα 1: Γενικές Πληροφορίες</h2>
 			</div>
 
@@ -120,7 +122,7 @@
 
 			<hr />
 
-			<div class="heading text-3xl print:hidden">
+			<div class="step print:hidden">
 				<h2>Βήμα 2: Εισαγωγή Τροφών</h2>
 			</div>
 			<div class="hidden print:block text-center text-lg my-3">Πίνακας Σιτηρεσίου</div>
@@ -131,10 +133,10 @@
 			{#if !loadedTable}
 				<EditableTable bind:rationName bind:producerName bind:currentState />
 			{:else}
-				<EditableTable stage2Read={record} bind:currentState />
+				<EditableTable stage2Read={record} bind:rationName bind:producerName bind:currentState />
 			{/if}
 			<!-- {(currentState)} -->
-			<div class="heading text-3xl print:hidden">
+			<div class="step print:hidden">
 				<h2>Βήμα 3: Αποθήκευση / Διαμοιρασμός</h2>
 			</div>
 			<div class="info" style="">
@@ -143,7 +145,7 @@
 			<AccordionSaveShare bind:currentState bind:currentDate></AccordionSaveShare>
 		</form>
 		<hr class="my-3" />
-		<p class="text-xs print:hidden text-slate-100">
+		<p class="srcnote print:hidden">
 			1. Πηγή Δημόσιων Τροφών: Π. Φλώρου-Πανέρη, Ε. Χρηστάκη, και Η. Γιάννενας, Ζωοτροϕές και
 			καταρτισµός σιτηρεσίων. Θεσσαλονίκη: Τζίολα, 2013
 		</p>
@@ -151,4 +153,38 @@
 </div>
 
 <style lang="postcss">
+	.mtitle {
+		display: grid;
+		gap: 14px;
+		justify-items: start;
+		text-align: left;
+		width: min(1250px, 100%);
+		margin: 0 auto;
+		padding: 18px 16px 26px;
+	}
+	.mtitle h1 {
+		font: 650 32px/1.15 var(--sans);
+		letter-spacing: -0.022em;
+		color: var(--ink);
+	}
+	.step h2 {
+		font: 650 22px/1.2 var(--sans);
+		letter-spacing: -0.012em;
+		color: var(--ink);
+		margin: 26px 0 6px;
+	}
+	.info,
+	.srcnote {
+		color: var(--muted);
+		font-size: 14px;
+		margin-bottom: 12px;
+	}
+	.srcnote {
+		font-size: 12.5px;
+	}
+	@media (max-width: 600px) {
+		.mtitle h1 {
+			font-size: 26px;
+		}
+	}
 </style>

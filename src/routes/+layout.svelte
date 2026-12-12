@@ -20,6 +20,7 @@
 	import { fly } from 'svelte/transition';
 	import ModalTrofes from '$lib/ModalTrofes.svelte';
 	import ModalFeedConstraints from '$lib/ModalFeedConstraints.svelte';
+	import ThemeToggle from '$lib/ThemeToggle.svelte';
 	
 	initializeStores();
 	let { children } = $props();
@@ -93,9 +94,8 @@
 					<span>Σιτηρέσια</span>
 				</a>
 				<nav aria-label="Κύρια πλοήγηση">
-					<a href="/newration/linear" aria-current={$page.url.pathname === '/newration/linear' ? 'page' : undefined}>Νέο σιτηρέσιο</a>
+					<a href="/newration/linear" aria-current={$page.url.pathname.startsWith('/newration') ? 'page' : undefined}>Σιτηρέσιο</a>
 					{#if authState.user}
-						<a href="/newration" aria-current={$page.url.pathname === '/newration' ? 'page' : undefined}>Χειροκίνητα</a>
 						<a href="/feeds" aria-current={$page.url.pathname.startsWith('/feeds') ? 'page' : undefined}>Τροφές</a>
 						<a href="/rations" aria-current={$page.url.pathname.startsWith('/ration') ? 'page' : undefined}>Σιτηρέσια μου</a>
 					{/if}
@@ -111,8 +111,9 @@
 							</ol>
 						</div>
 					{:else}
-						<a href="/">Σύνδεση</a>
+						<a href="/#account-h">Σύνδεση</a>
 					{/if}
+					<ThemeToggle />
 				</nav>
 			</header>
 
@@ -138,7 +139,7 @@
 		</div>
 		<svelte:fragment slot="pageFooter">
 			<footer
-				class="p-4 text-center text-slate-100 print:text-xs print:text-black"
+				class="p-4 text-center text-[color:var(--ink)] print:text-xs print:text-black"
 			>
 				<!-- <hr class="border-t-1 mb-2 border-primary-500 mx-auto" /> -->
 				<div class="flex-col">
@@ -156,7 +157,7 @@
 							>Κτηνιατρικής </a
 						>
 						<p class="whitespace-pre-line"> & </p><a class="hover:underline" href="https://www.ee.auth.gr">ΤΗΜΜΥ ΑΠΘ</a></div><br />
-						<div class="text-slate-100 dark:text-secondary-300 print:hidden">
+						<div class="text-[color:var(--ink)] print:hidden">
 							© {new Date().getFullYear()} | Developed with
 							<a class="underline" href="https://kit.svelte.dev/"
 								>SvelteKit</a
