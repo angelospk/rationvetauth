@@ -27,7 +27,7 @@
 		target: 'popupHover',
 		placement: 'bottom'
 	};
-	let record = $state<State | RecordModel>();
+	let record = $state<State>();
 	let { currentState = $bindable(), currentDate = $bindable() } = $props();
 
 	async function saveRation() {
@@ -37,11 +37,12 @@
 		if (ration2save.producerName == '') ration2save.producerName = authState.user?.name;
 		console.log(ration2save);
 		try {
-			record = await pb.collection('rations').create(ration2save);
+			const created = await pb.collection('rations').create<State>(ration2save);
+			record = created;
 			te.message = 'Ο πίνακας σιτηρεσίου αποθηκεύτηκε επιτυχώς!';
 			te.background = 'bg-green-600';
 			toastStore.trigger(te);
-			appState.userRations = [...appState.userRations, record];
+			appState.userRations = [...appState.userRations, created];
 		} catch (error) {
 			console.log(error);
 			// te.message=+"Πληροφορίες: ".concat(error)
@@ -112,7 +113,7 @@
 					>
 					<div class=" p-4 rounded-lg variant-filled-primary" data-popup="popupHover">
 						<div class="arrow variant-filled-primary"></div>
-						Για περισσότερες από οχτώ Θρεπτκές Ουσίες στον πίνακα προτείνεται προσανατολισμός Landscape
+						Για περισσότερες από οχτώ Θρεπτικές Ουσίες στον πίνακα προτείνεται προσανατολισμός Landscape
 						στην Εκτύπωση.
 					</div>
 				</div>
@@ -166,13 +167,13 @@
 			{#snippet content()}
 				<div class="flex flex-col p-4">
 					{#if record && record?.id}
-						<p>Μοιράσου ή στείλε σε κάποιον το σιτηρέσιο στέλοντας τον παρακάτω σύνδεσμο.</p>
+						<p>Μοιράσου ή στείλε σε κάποιον το σιτηρέσιο στέλνοντας τον παρακάτω σύνδεσμο.</p>
 						<p class="bg-success-600 w-fit mx-auto rounded-lg border-1 shadow-lg">
-							{$page.url.host.concat('/ration/', record?.id)}
+							{`${$page.url.origin}/ration/${record.id}`}
 						</p>
 						<button
 							class="koumpi w-fit mx-auto"
-							use:clipboard={$page.url.host.concat('/ration/', record?.id)}
+							use:clipboard={`${$page.url.origin}/ration/${record.id}`}
 							onclick={onClickHandler}
 							disabled={copied}
 						>

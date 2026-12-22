@@ -12,14 +12,11 @@
 	import { onMount } from 'svelte';
 	import type { Feed } from '$lib/stores/types';
 	import FeedDetails from '$lib/FeedDetails.svelte';
-	import { Popover, Button } from 'flowbite-svelte';
-	import { fly } from 'svelte/transition';
 // Base Classes
 	const cBase = 'card p-4 w-modal shadow-xl space-y-4';
 	const cHeader = 'text-2xl font-bold';
 	const cForm = 'border border-surface-500 p-4 space-y-4 rounded-container-token';
-	let mounted = $state(false);
-	const modalStore = getModalStore();
+	let modalStore = getModalStore();
 	// let selectedFeed:Feed;
 	const modal: ModalSettings = {
 		type: 'component',
@@ -42,7 +39,6 @@
 			console.log(r);
 			appState.userFeeds = r;
 		}
-		mounted=true;
 	});
 	function createEmpty(): Partial<Feed> {
 		let empty: Partial<Feed> = {};
@@ -86,27 +82,16 @@
 {#if $modalStore[0]}
 
 <div class="modal-example-form {cBase}">
-{#if mounted}
-<Popover
-	triggeredBy="#as"
-	class="p-1 text-xs bg-gradient-to-b from-transparent to-error-600  shadow-lg z-10  "
->
-	<div class="">
-		<p class="text-black">Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων</p>
-	</div>
-</Popover>
-<div in:fly={{ y: -200, duration: 200 }} class="flex justify-between mb-4">
-	<h1 class="heading  mb-6 mx-auto text-3xl lg:text-5xl">Οι Τροφές μου</h1>
-	<div class="" id="as">
+<div class="flex justify-between mb-4">
+	<h1 class="heading mb-6 mx-auto text-3xl lg:text-5xl">Οι Τροφές μου</h1>
+	<div id="as" title="Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων">
 		<label class="flex items-center space-x-2 card p-2 text-xs">
 			<input class="checkbox" type="checkbox" bind:checked={detailed} />
 			<p>Αναλυτική Σύσταση</p>
 		</label>
 	</div>
 </div>
-{/if}
-{#if mounted}
-<div in:fly={{ y: 200, duration: 200 }}>
+<div>
 <Accordion >
 		{#each appState.userFeeds as da, i}
 			<AccordionItem>
@@ -168,7 +153,7 @@
 			{#snippet content()}
 				<div class="card p-3">
 					<div class="flex-container">
-						<div class="flex justify-center w-full">
+						<div class="flex justify-center w-full" title="Βάλε μια από τις γνωστές τροφές ως πρότυπο!">
 							<p>Πρότυπο Τροφής:</p>
 							<select bind:value={empty} >
 								{#each [...appState.userFeeds,...appState.feeds] as da}
@@ -177,7 +162,7 @@
 							</select>
 					
 							<button
-                aria-label="Empty Feed"
+								aria-label="Κενή ζωοτροφή"
 								class="sm:ml-3"
 								onclick={() => {
 									empty = createEmpty();
@@ -200,14 +185,6 @@
 								</svg>
 							</button>
 						</div>
-						<Popover
-							triggeredBy="#b2"
-							class="p-2 bg-gradient-to-b from-transparent to-error-600 shadow-lg border-0 "
-						>
-							<div class="">
-								<p class="text-black">Βάλε μια από τις γνωστές τροφές ως πρότυπο!</p>
-							</div>
-						</Popover>
 						<div class="form-item mx-auto sm:mx-0 sm:mr-3">
 							<p>Τίτλος:</p>
 							<input class="rounded-lg ml-1" type="text" bind:value={empty.Title} />
@@ -222,7 +199,6 @@
 	</Accordion>
 </div>	
 	<!-- <div>{JSON.stringify(data)}</div> -->
-{/if}
 </div>
 {/if}
 <style >

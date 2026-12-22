@@ -1,25 +1,10 @@
 <script lang="ts">
-	import { onMount } from "svelte";
-	import { fly } from "svelte/transition";
 	import Architecture from "$lib/figures/Architecture.svelte";
-
-
-let tab:string="lab"
-	// reactive states updating table
-  let mounted:boolean;
-
-onMount(()=>{mounted=true;})
-
-
 </script>
 
+<p class="text-4xl mb-10 heading">Λίγα λόγια για εμάς</p>
 
-
-{#if mounted}
-<p in:fly={{y:-200, duration:1000}} class="text-4xl mb-10 heading ">Λίγα λόγια για εμάς</p>
-
-
-<p in:fly={{y:200, duration:1000}} class="text-lg mx-auto whitespace-pre-line max-w-3xl px-4 text-left text-[color:var(--ink)] overflow-hidden">
+<p class="text-lg mx-auto whitespace-pre-line max-w-3xl px-4 text-left text-[color:var(--ink)] overflow-hidden">
   Η Κτηνιατρική Σχολή του Αριστοτελείου Πανεπιστημίου Θεσσαλονίκης είναι μία από τις κορυφαίες εκπαιδευτικές ιδρύσεις στον τομέα της κτηνιατρικής στην Ελλάδα. Ιδρύθηκε το 1950 και αποτελεί μέρος της Σχολής Θετικών Επιστημών του ΑΠΘ.
   
   Οι σπουδές στην Κτηνιατρική Σχολή καλύπτουν ένα ευρύ φάσμα θεμάτων που σχετίζονται με την υγεία, την προστασία και την ευημερία των ζώων, καθώς και τη δημόσια υγεία και την παραγωγή τροφίμων. Οι φοιτητές αποκτούν βασικές και εξειδικευμένες γνώσεις στους τομείς της κτηνιατρικής, της αναπαραγωγής, της νοσηλείας και θεραπείας ζώων, της ζωικής παραγωγής και πολλών άλλων σχετικών θεμάτων.
@@ -32,7 +17,6 @@ onMount(()=>{mounted=true;})
   
   Έτσι, με την βοήθεια μελών του εργαστηρίου διατροφής της κτηνιατρικής ΑΠΘ (Γιάννης και Στέλλα) αλλά και την αμέριστη βοήθεια του αναπληρωτή καθηγητή κ. Γιάννενα Ηλία προχωρήσαμε στην δημιουργία διαδικτυακής σελίδας για την διαμόρφωση των ζωοτροφών και δημιουργία σιτηρεσίων έτσι ώστε να έχουμε μεγιστοποίηση της απόδοσης των ζώων αλλά και ελαχιστοποίηση του κόστους.
   </p>
-  {/if}
 
 <section class="built" aria-labelledby="built-h">
 	<h2 id="built-h">Πώς είναι φτιαγμένη η εφαρμογή</h2>

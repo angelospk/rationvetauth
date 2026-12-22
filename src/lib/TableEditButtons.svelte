@@ -4,7 +4,6 @@
 	import type { AutocompleteOption, ModalSettings } from '@skeletonlabs/skeleton';
 	import { popup } from '@skeletonlabs/skeleton';
 	import type { PopupSettings } from '@skeletonlabs/skeleton';
-	import AutocompleteTest from './AutocompleteTest.svelte';
 	import { fly } from 'svelte/transition';
 	import { circIn } from 'svelte/easing';
 	import type { Feed } from './stores/types';

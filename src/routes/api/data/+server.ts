@@ -1,36 +1,48 @@
-
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { pb } from "$lib/pocketbase.svelte";
-let cachedData: any = null;
-let cacheTime: Date | null = null;
-export const GET = (async () => {
+import { createServerPocketBase } from '$lib/server/pocketbase';
 
-  if (cachedData && cacheTime && (new Date() - cacheTime) < 60000) {
-    return new Response(JSON.stringify({ cached: true, success: true, d: cachedData }), {
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 's-maxage=3600, stale-while-revalidate'
-      }
-    })
-  }
-  const pub = await pb.collection('publicFeeds').getFullList({ requestKey: null });
-  const orologies = await pb.collection('orologies').getFullList({ requestKey: null });
-  const data = { pub, orologies }
-  // const url ="https://docs.google.com/spreadsheets/d/e/2PACX-1vQZgeWvH90ABtyAGIgCmdIx8AdoLskM2EP6kotSQBxEbGpA3QkyZKOUXNP3-4Akwe4YbbIItaI-X-LV/pub?output=xlsx";
-  // let data= await fetchXLSXdata(url);
-  if (pub && orologies) {
+const CACHE_CONTROL = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
+let cachedData: { pub: unknown; orologies: unknown } | null = null;
+let cacheTime = 0;
+let inFlight: Promise<{ pub: unknown; orologies: unknown }> | null = null;
 
-    // This caches the data in CDN for 1 hour
-    cachedData = data;
-    cacheTime = new Date();
-    return new Response(JSON.stringify({ cached: false, success: true, d: data }), {
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'public, s-maxage=3600'
-      }
-    })
+async function fetchData() {
+	const pb = createServerPocketBase();
+	const [pub, orologies] = await Promise.all([
+		pb.collection('publicFeeds').getFullList({ requestKey: null }),
+		pb.collection('orologies').getFullList({ requestKey: null })
+	]);
+	return { pub, orologies };
+}
 
-  } else {
-    return new Response(JSON.stringify({ success: false }));
-  }
-}) satisfies RequestHandler;
+export const GET: RequestHandler = async () => {
+	const now = Date.now();
+	if (cachedData && now - cacheTime < 300_000) {
+		return new Response(JSON.stringify({ cached: true, success: true, d: cachedData }), {
+			headers: { 'Content-Type': 'application/json', 'Cache-Control': CACHE_CONTROL }
+		});
+	}
+	try {
+		if (!inFlight) {
+			inFlight = fetchData()
+				.then((data) => {
+					cachedData = data;
+					cacheTime = Date.now();
+					return data;
+				})
+				.finally(() => {
+					inFlight = null;
+				});
+		}
+		const data = await inFlight;
+		return new Response(JSON.stringify({ cached: false, success: true, d: data }), {
+			headers: { 'Content-Type': 'application/json', 'Cache-Control': CACHE_CONTROL }
+		});
+	} catch {
+		return json(
+			{ success: false },
+			{ status: 502, headers: { 'Cache-Control': CACHE_CONTROL } }
+		);
+	}
+};

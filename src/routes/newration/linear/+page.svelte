@@ -24,6 +24,7 @@
 	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
 	import { goto } from '$app/navigation';
 
+	let { data } = $props();
 	const toastStore = getToastStore();
 	const ANIMALS: Record<string, string> = { poultry: 'Πουλερικά', swine: 'Χοίροι', custom: 'Δικές μου απαιτήσεις' };
 	const TYPES: [string, string][] = [
@@ -59,14 +60,16 @@
 	let solvedBatch = $state(100);
 	let message = $state('');
 	let busy = $state(false);
-	let examLock = $state(false);
+	let paretoBusy = $state(false);
+	let examLock = $derived(Boolean(data?.examLock));
 	let resultEl: HTMLElement | undefined = $state();
 	let tab = $state<'feeds' | 'reqs'>('feeds');
 
 	const nf = (n: number, d = 2) =>
 		n.toLocaleString('el-GR', { minimumFractionDigits: d, maximumFractionDigits: d });
 	const short = (n: number) => n.toLocaleString('el-GR', { maximumFractionDigits: 3 });
-	const metric = (t: string) => appState.metrics.find((m) => m.Title === t);
+	let metricMap = $derived(new Map(appState.metrics.map((m) => [m.Title, m])));
+	const metric = (t: string) => metricMap.get(t);
 	const label = (t: string) => metric(t)?.gr || t;
 	const units = (t: string) => metric(t)?.units || '';
 
@@ -96,6 +99,19 @@
 		ignored = skip;
 	}
 
+	$effect(() => {
+		if (
+			animal !== 'custom' &&
+			category &&
+			stage &&
+			appState.metrics.length > 0 &&
+			reqRows.length === 0 &&
+			ignored.length > 0
+		) {
+			loadTemplate();
+		}
+	});
+
 	// ---- feeds -------------------------------------------------------------
 	function loadPrices(): Record<string, string> {
 		try {
@@ -114,19 +130,31 @@
 		}
 	}
 	const keyOf = (f: Feed, user: boolean) => (user ? `u:${f.id}` : `p:${f.Title}`);
+	let searchIndex = $derived([
+		...appState.userFeeds.map((f) => ({
+			key: keyOf(f, true),
+			f,
+			user: true,
+			norm: normalizeGreek(`${f.Title ?? ''} ${(f as any).keywords ?? ''}`.toLocaleLowerCase('el'))
+		})),
+		...appState.feeds.map((f) => ({
+			key: keyOf(f, false),
+			f,
+			user: false,
+			norm: normalizeGreek(`${f.Title ?? ''} ${(f as any).keywords ?? ''}`.toLocaleLowerCase('el'))
+		}))
+	]);
 	let matches = $derived.by(() => {
 		const q = normalizeGreek(query.trim().toLocaleLowerCase('el'));
 		if (!q) return [];
 		const taken = new Set(rows.map((r) => r.key));
-		return [
-			...appState.userFeeds.map((f) => ({ f, user: true })),
-			...appState.feeds.map((f) => ({ f, user: false }))
-		]
-			.filter(({ f, user }) => !taken.has(keyOf(f, user)))
-			.filter(({ f }) =>
-				normalizeGreek(`${f.Title ?? ''} ${(f as any).keywords ?? ''}`.toLocaleLowerCase('el')).includes(q)
-			)
-			.slice(0, 8);
+		const out: { f: Feed; user: boolean }[] = [];
+		for (const item of searchIndex) {
+			if (taken.has(item.key) || !item.norm.includes(q)) continue;
+			out.push({ f: item.f, user: item.user });
+			if (out.length === 8) break;
+		}
+		return out;
 	});
 	function addFeed(f: Feed, user: boolean) {
 		const key = keyOf(f, user);
@@ -145,6 +173,9 @@
 	}
 
 	// ---- solve -------------------------------------------------------------
+	let paretoBaseKey = $derived(
+		JSON.stringify([batch, reqRows, rows.map((r) => [r.key, r.price, r.low, r.high, r.fp])])
+	);
 	let inputsKey = $derived(
 		JSON.stringify([batch, capText, reqRows, rows.map((r) => [r.key, r.price, r.low, r.high, r.fp])])
 	);
@@ -187,7 +218,9 @@
 	}
 
 	let solveSeq = 0;
+	let cachedParetoKey = '';
 	async function solve() {
+		if (examLock) return;
 		message = '';
 		const input = readInputs();
 		if (typeof input === 'string') {
@@ -198,7 +231,11 @@
 		const seq = ++solveSeq;
 		const snapRows = $state.snapshot(rows) as Row[];
 		const snapKey = inputsKey;
+		const snapBaseKey = paretoBaseKey;
+		const allHaveFootprint = input.feeds.every((f) => f.footprint != null);
+		const needPareto = allHaveFootprint && (snapBaseKey !== cachedParetoKey || pareto.length === 0);
 		busy = true;
+		paretoBusy = false;
 		try {
 			const glpk = await getGlpk();
 			const base = {
@@ -208,25 +245,50 @@
 				totalWeight: input.W
 			};
 			const res = await solveRation(glpk, { ...base, footprintCap: input.cap });
-			let front: ParetoPoint[] = [];
-			if (res.status === 'optimal' && input.feeds.every((f) => f.footprint != null)) {
-				const pf = await paretoFront(glpk, base, 8);
-				if (pf.status === 'optimal') front = pf.points;
-			}
 			if (seq !== solveSeq) return; // a newer solve started; drop this result
+
+			// Commit the optimal (or error) result immediately before computing Pareto.
 			result = res;
-			pareto = front;
 			solvedRows = snapRows;
 			solvedBatch = input.W;
 			solvedKey = snapKey;
+			busy = false;
+
+			await tick();
+			if (window.innerWidth < 900) resultEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+			if (res.status === 'optimal' && allHaveFootprint) {
+				if (needPareto) {
+					pareto = [];
+					cachedParetoKey = '';
+					paretoBusy = true;
+					const pf = await paretoFront(
+						glpk,
+						base,
+						8,
+						input.cap === undefined ? res : undefined
+					);
+					if (seq !== solveSeq) return;
+					if (pf.status === 'optimal') {
+						pareto = pf.points;
+						cachedParetoKey = snapBaseKey;
+					}
+				}
+			} else {
+				pareto = [];
+				cachedParetoKey = '';
+			}
 		} catch (e) {
-			message = 'Ο επιλυτής δεν ξεκίνησε. Ανανέωσε τη σελίδα και δοκίμασε ξανά.';
+			if (seq === solveSeq) {
+				message = 'Ο επιλυτής δεν ξεκίνησε. Ανανέωσε τη σελίδα και δοκίμασε ξανά.';
+			}
 			console.error(e);
 		} finally {
-			if (seq === solveSeq) busy = false;
+			if (seq === solveSeq) {
+				busy = false;
+				paretoBusy = false;
+			}
 		}
-		await tick();
-		if (window.innerWidth < 900) resultEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
 	const ceil4 = (v: number) => Math.ceil(v * 10000 - 1e-6) / 10000;
@@ -292,7 +354,13 @@
 		if (!optimal || !authState.user) return;
 		const record = savedState();
 		try {
-			const saved = await pb.collection('rations').create({ ...record, user: authState.user.id });
+			const res = await fetch('/api/me/rations', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(record)
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const saved = await res.json();
 			appState.userRations = [...appState.userRations, saved as any];
 			toastStore.trigger({ message: 'Το σιτηρέσιο αποθηκεύτηκε.', background: 'bg-green-700' });
 		} catch (e) {
@@ -301,15 +369,22 @@
 		}
 	}
 
-	onMount(async () => {
-		if (authState.user?.Student) {
-			try {
-				const s = await pb.collection('settings').getOne('ucz1zj2wgphtqc3');
-				examLock = !!s?.test;
-			} catch {
-				/* no exam setting: solving stays open */
-			}
+	onMount(() => {
+		const warm = () => void getGlpk().catch(() => {});
+		let idleId: number | undefined;
+		let timeoutId: ReturnType<typeof setTimeout> | undefined;
+		if (typeof window.requestIdleCallback === 'function') {
+			idleId = window.requestIdleCallback(warm);
+		} else {
+			timeoutId = setTimeout(warm, 800);
 		}
+
+		return () => {
+			if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+				window.cancelIdleCallback(idleId);
+			}
+			if (timeoutId !== undefined) clearTimeout(timeoutId);
+		};
 	});
 </script>
 <svelte:head><title>Νέο σιτηρέσιο · Σιτηρέσια</title></svelte:head>
@@ -550,7 +625,9 @@
 					</table>
 				</div>
 
-				{#if pareto.length === 1}
+				{#if paretoBusy}
+					<p class="muted block">Υπολογισμός καμπύλης κόστους–αποτυπώματος…</p>
+				{:else if pareto.length === 1}
 					<p class="muted block">
 						Με αυτές τις τροφές δεν υπάρχει συμβιβασμός: το φθηνότερο μείγμα έχει ήδη το μικρότερο
 						αποτύπωμα. Πρόσθεσε π.χ. ψυχανθή (μπιζέλι, κουκί) για να δεις την καμπύλη.

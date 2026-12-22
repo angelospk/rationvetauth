@@ -64,7 +64,6 @@
 	/>
 	{#each points as p, i}
 		{@const end = p === cheapest || p === greenest}
-		<!-- svelte-ignore a11y_click_events_have_key_events -->
 		<circle
 			cx={x(p.footprint)}
 			cy={y(p.costPerKg)}
@@ -73,9 +72,15 @@
 			stroke="var(--card)"
 			stroke-width="1.5"
 			role="button"
-			tabindex="-1"
+			tabindex="0"
 			aria-label="Λύση {i + 1}"
 			onclick={() => onpick?.(p)}
+			onkeydown={(e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					onpick?.(p);
+				}
+			}}
 			style="cursor:pointer"
 		>
 			<title>{nf(p.footprint, 3)} kg CO₂-eq/kg · {nf(p.costPerKg, 3)} €/kg</title>

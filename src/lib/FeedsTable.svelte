@@ -8,6 +8,7 @@
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	import { formatNumber } from './greekfuncts';
+	import { convertRationMixtoFeed } from './ration/mix';
 	import { blur, fade, fly, slide } from 'svelte/transition';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
@@ -44,16 +45,7 @@
 	let tableOptions = $state({
 		displayUnits: { label: 'Εμφάνιση Μονάδων', visible: true },
 		displayPercentage: { label: 'Εμφάνιση Ποσοστού', visible: !linear },
-		displayDMPercentage: { label: 'Εμφάνιση Ποσοστού ανά ΞΟ', visible: false },
-		ratios: { label: 'Βάρη < > Αναλογίες', visible: linear }
-	});
-
-	// Sync ratiosSelected with tableOptions.ratios.visible
-	$effect(() => {
-		tableOptions.ratios.visible = ratiosSelected;
-	});
-	$effect(() => {
-		ratiosSelected = tableOptions.ratios.visible;
+		displayDMPercentage: { label: 'Εμφάνιση Ποσοστού ανά ΞΟ', visible: false }
 	});
 
 	let certain = linear
@@ -70,142 +62,49 @@
 		  ]
 		: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein'];
 
-
-	let sum = $state({});
-	let totalRatio = $state({});
-
-	// Calculation effect
-	$effect(() => {
-		let emptySum = {};
-		let emptyRatio = {};
-		let tmp = feeds[0] || {};
-		if (tmp.length == 0) {
-			certain.forEach((x) => {
-				emptySum[x] = 0;
-			});
+	let totals = $derived.by(() => {
+		const emptySum: Record<string, number> = {};
+		const tmp = feeds[0];
+		if (!tmp || Object.keys(tmp).length === 0) {
+			for (const x of certain) {
+				if (x !== 'Title') emptySum[x] = 0;
+			}
 		} else {
-			for (let f in tmp) {
-				if (typeof tmp[f] != 'string') {
+			for (const f in tmp) {
+				if (typeof tmp[f] !== 'string') {
 					emptySum[f] = 0;
 				}
 			}
 		}
-		emptyRatio = { ...emptySum };
+		emptySum.weight ??= 0;
 
-		let currentSum = { ...emptySum };
-		let currentTotalRatio = { ...emptyRatio };
+		const currentSum: Record<string, number> = { ...emptySum };
+		const currentTotalRatio: Record<string, number> = { ...emptySum };
 
-		if (selected.length > 0) {
-			for (let i = 0; i < selected.length; i++) {
-				let feedRatio = selected[i].ratio || 0;
-
-				currentSum.weight += selected[i].weight;
-				currentTotalRatio.weight += feedRatio;
-				// Loop through each metric in the sum object
-				for (let m in currentSum) {
-					if (m != 'weight') {
-						if (selected[i].hasOwnProperty(m)) {
-							// Modify the sum with weighted values
-							currentSum[m] += selected[i].weight ? selected[i].weight * selected[i][m] : 0;
-
-							// Calculate the totalRatio with weighted values
-							currentTotalRatio[m] += (feedRatio * selected[i][m]) / 100;
-						} else {
-							selected[i][m] = 0;
-						}
-					}
+		for (let i = 0; i < selected.length; i++) {
+			const feed = selected[i];
+			const feedWeight = Number(feed.weight) || 0;
+			const feedRatio = Number(feed.ratio) || 0;
+			currentSum.weight += feedWeight;
+			currentTotalRatio.weight += feedRatio;
+			for (const m in currentSum) {
+				if (m === 'weight') continue;
+				const val = Number(feed[m]);
+				if (Number.isFinite(val)) {
+					currentSum[m] += feedWeight * val;
+					currentTotalRatio[m] += (feedRatio * val) / 100;
 				}
 			}
-			ration.totalWeight=currentSum.weight;
 		}
-		sum = currentSum;
-		totalRatio = currentTotalRatio;
+		return { sum: currentSum, totalRatio: currentTotalRatio };
 	});
+	let sum = $derived(totals.sum);
+	let totalRatio = $derived(totals.totalRatio);
 
-	async function convertRationMixtoFeed(ration: State): Promise<Feed> {
-		let selectedMixFeeds: Feed[] = [];
-		let publicFeeds: Feed[] = ration.tableState.selfeeds.filter((x) => x.public);
-		publicFeeds.forEach((item) => {
-			const feedItem = feeds.find((feed) => feed.Title === item.Title);
-			if (feedItem) {
-				feedItem.ratio = ration.tableState.ratios?item.ratio:item.weight||0/ration.totalWeight;
-				selectedMixFeeds.push(feedItem);
-			} else {
-				//no public food found
-				console.log(`Δε βρέθηκε η τροφή ${item.Title} στη βάση δεδομένων.`);
-				te.message = `Δε βρέθηκε η τροφή ${item.Title} στη βάση δεδομένων.`;
-				te.background = 'bg-error-400';
-				toastStore.trigger(te);
-			}
-		});
-		let foods2Fetch: string[] = [];
-		let uFeedsRead: Feed[] = ration.tableState.selfeeds.filter((x) => !x.public && !x.mix);
-		uFeedsRead.forEach((item) => {
-			const feedItem = userFeeds.find((feed) => feed.id === item.id);
-			if (feedItem) {
-				feedItem.ratio =ration.tableState.ratios?item.ratio:item.weight||0/ration.totalWeight;
-				selectedMixFeeds.push(feedItem);
-			} else {
-				if (item.id) foods2Fetch.push(item.id);
-			}
-		});
-		let fetchedFeeds;
-		if (foods2Fetch.length > 0) {
-			try {
-				fetchedFeeds = await pb.collection('feeds').getList(1, 50, {
-					filter: `id=('${foods2Fetch.join("'||id='")}')`
-				});
-				console.log('fetched feeds', fetchedFeeds);
-			} catch (error) {
-				console.log('error fetching feeds', error);
-			}
-		}
-		if (fetchedFeeds && fetchedFeeds.items.length > 0 && uFeedsRead && uFeedsRead.length > 0) {
-			fetchedFeeds.items.forEach((item) => {
-				const found=uFeedsRead.find((x) => x.id == item.id)
-				if (found){
-				found.ratio = ration.tableState.ratios?item.ratio||0:item.weight||0/ration.totalWeight;
-				selectedMixFeeds.push(item);
-			}
-			});
-		}
-		let mixFeeds: Feed[] = ration.tableState.selfeeds.filter((x) => !x.public && x.mix);
-		mixFeeds.forEach(async (item) => {
-			try {
-				const rationMix: State = await pb.collection('rations').getOne(item.id);
-				const userFeedItem = await convertRationMixtoFeed(rationMix);
-				userFeedItem.ratio = ration.tableState.ratios?item.ratio||0:item.weight||0/ration.totalWeight;
-				// might need to update feed weights or ratios here
-				selectedMixFeeds.push(userFeedItem);
-			} catch (error) {
-				console.log("Δε βρέθηκε το σιτηρέσιο στη βάση δεδομένων.", error);
-				te.message = 'Δε βρέθηκε ένα σιτηρέσιο στη βάση δεδομένων.';
-				te.background = 'bg-error-400';
-				toastStore.trigger(te);
-			}
-
-		});
-		 
-		// create a feed item
-		let feed=feeds[0]
-		for (let x in feed){
-			if (typeof feed[x]=="number") feed[x]=0;
-		}
-
-		selectedMixFeeds.forEach((item) => {
-			for (let x in feed){
-				if (typeof feed[x]=="number" && x!="weight" && x!="ratio") {
-					const r=item.ratio>1?item.ratio/100:item.ratio;
-					feed[x]+=item[x]*r
-}
-			}
-		});
-		feed.Title = ration.rationName;
-		feed.weight = ration.totalWeight;
-		feed.ratio = 0;
-		feed.id=ration.id;
-		feed.mix=true;
-		return feed;
+	function warnMix(message: string) {
+		te.message = message;
+		te.background = 'bg-error-400';
+		toastStore.trigger(te);
 	}
 	function formatWeights() {
 		for (let i = 0; i < selected.length; i++) {
@@ -217,70 +116,68 @@
 			selected[i].ratio = (selected[i].weight / sum.weight) * 100;
 		}
 		totalWeight = sum.weight;
+		ration.totalWeight = sum.weight;
 	}
 	async function readState(tableState: TableState) {
-		// Iterate through the given stateTable
-		for (const item of tableState.selfeeds) {
-			console.log('here', item, feeds, userFeeds);
-			if (!item.mix) {
-				if (item.id ) {
-
-					// If the item has an "id" and "weight", then find the matching item in userFeeds
-					let userFeedItem = userFeeds.find((feed) => feed.id === item.id);
-					// If not found in userFeeds, fetch from pocketbase
-					if (!userFeedItem) {
-						try {
-							userFeedItem = await pb.collection('feeds').getOne(item.id, {
-								expand: 'user'
-							});
-						} catch (error) {
-							toastStore.trigger(te);
-							console.log(error);
+		const resolved = await Promise.all(
+			tableState.selfeeds.map(async (item) => {
+				if (!item.mix) {
+					if (item.id) {
+						let userFeedItem = userFeeds.find((feed) => feed.id === item.id);
+						if (!userFeedItem) {
+							try {
+								userFeedItem = await pb.collection('feeds').getOne(item.id, {
+									expand: 'user'
+								});
+							} catch (error) {
+								toastStore.trigger(te);
+								console.log(error);
+							}
+						}
+						if (userFeedItem) {
+							return {
+								...userFeedItem,
+								weight: tableState.ratios ? (item.ratio || 0) * ration.totalWeight : item.weight
+							};
+						}
+					} else if (item.Title) {
+						const feedItem = feeds.find((feed) => feed.Title === item.Title);
+						if (feedItem) {
+							return {
+								...feedItem,
+								weight: tableState.ratios ? (item.ratio || 0) * ration.totalWeight : item.weight
+							};
 						}
 					}
-					// If the item is found (either in userFeeds or in pocketbase), push to the result
-					if (userFeedItem) {
-						selected.push({
-							...userFeedItem, // Spread all properties of the userFeedItem
-							weight: tableState.ratios?item.ratio||0*ration.totalWeight:item.weight // Override with the weight from the stateTable
-						});	
-					}
-				} else if (item.Title ) {
-
-					// If the item has a "Title" and "weight", then find the matching item in feeds
-					const feedItem = feeds.find((feed) => feed.Title === item.Title);
-
-					if (feedItem) {
-						selected.push({
-							...feedItem, // Spread all properties of the feedItem
-							weight: tableState.ratios?item.ratio||0*ration.totalWeight:item.weight // Override with the weight from the stateTable
-						});
-					}
+					return null;
 				}
-			} else {
-				//feed is mix. So then, load the mix and add it to the selected
-				let mixItem:State;
 				try {
-					mixItem = await pb.collection('rations').getOne(item.id||"");
-					let foodMix=await convertRationMixtoFeed(mixItem);
-					console.log(foodMix)
-					selected.push({
-						...foodMix, // Spread all properties of the feedItem
-						weight: item.weight // Override with the weight from the stateTable
+					const mixItem: State = await pb.collection('rations').getOne(item.id || '');
+					const foodMix = await convertRationMixtoFeed(mixItem, {
+						feeds,
+						userFeeds,
+						onWarning: warnMix
 					});
+					return {
+						...foodMix,
+						weight: item.weight
+					};
 				} catch (error) {
-					te.message="Δεν μπόρεσε να φορτωθεί ένα μείγμα"
-					te.background="bg-red-500"
+					te.message = 'Δεν μπόρεσε να φορτωθεί ένα μείγμα';
+					te.background = 'bg-red-500';
 					toastStore.trigger(te);
-					console.log(error)
+					console.log(error);
+					return null;
 				}
-			}
-		}
+			})
+		);
+		const nextSelected = resolved.filter((x): x is Feed => x !== null);
+		const colSet = new Set(certain);
 		if (tableState.extraCols && tableState.extraCols.length > 0) {
-			certain.push(...tableState.extraCols);
+			for (const col of tableState.extraCols) colSet.add(col);
 		}
-		columns = metrics.filter((x) => certain.includes(x.Title));
-		return { selected, columns };
+		const nextColumns = metrics.filter((x) => colSet.has(x.Title));
+		return { selected: nextSelected, columns: nextColumns };
 	}
 
 	onMount(() => {
@@ -339,9 +236,9 @@
 				name="slider-large"
 				active="bg-primary-500"
 				size="sm"
-				bind:checked={tableOptions.ratios.visible}
+				bind:checked={ratiosSelected}
 			>
-				{tableOptions.ratios.label}</SlideToggle
+				Βάρη &lt; &gt; Αναλογίες</SlideToggle
 			>
 		</li>
 		<li>
@@ -421,16 +318,16 @@
 						<th
 							class="text-primary w-min hover:cursor-pointer"
 							onclick={() => {
-								if (tableOptions.ratios.visible) {
+								if (ratiosSelected) {
 									formatWeights();
 								} else {
 									formatRatios();
 								}
-								tableOptions.ratios.visible = !tableOptions.ratios.visible;
+								ratiosSelected = !ratiosSelected;
 							}}
 						>
 							<button>
-								{#if tableOptions.ratios.visible}
+								{#if ratiosSelected}
 									Αναλογία
 								{:else}
 									Βάρος
@@ -451,7 +348,7 @@
 						{#if column.Title == 'Title'}
 							<td class="w-min">Μονάδες</td>
 						{:else if column.Title == 'weight'}
-							{#if tableOptions.ratios.visible}
+							{#if ratiosSelected}
 								<td>%</td>
 							{:else}
 								<td>kg</td>
@@ -481,7 +378,7 @@
 					</td>
 					<td
 						>{#if edit}
-							{#if tableOptions.ratios.visible}
+							{#if ratiosSelected}
 								<div class="flex justify-between">
 									<div class={totalRatio.weight != 100 ? 'mx-auto' : 'mx-auto'}>
 										<input
@@ -522,7 +419,7 @@
 								/>
 							{/if}
 						{:else}
-							{#if tableOptions.ratios.visible}
+							{#if ratiosSelected}
 								<p>{feed.ratio}</p>
 							{:else}
 								<p>{feed.weight}</p>
@@ -577,7 +474,7 @@
 					{/each}
 				</tr>
 			{/if}
-			{#if tableOptions.ratios.visible}
+			{#if ratiosSelected}
 				<tr>
 					{#if linear}
 						<td class=" w-min"></td>

@@ -11,7 +11,6 @@
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	import RationInfo from '$lib/RationInfo.svelte';
 	import LoadingCircles from '$lib/Loading Circles.svelte';
-	import { fly } from 'svelte/transition';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'This message will auto-hide after 3 seconds.',
@@ -39,20 +38,20 @@
 {#if err}
 	<h1 class="card p-4 bg-error-500">Ουψ! Το σιτηρέσιο δεν μπορεί να φορτωθεί!</h1>
 {:else if appState.loadedTables && ration}
-	<div in:fly={{ y: -200, duration: 1000 }}>
+	<div>
 		<RationInfo
 			producerName={ration?.producerName}
 			rationName={ration?.rationName}
 			currentDate={ration?.date}
 		/>
 	</div>
-	<div in:fly={{ y: 200, duration: 1000 }}>
+	<div>
 		<FeedsTable
 			{ration}
 			userFeeds={appState.userFeeds}
 			feeds={appState.feeds}
 			metrics={appState.metrics}
-			edit={Boolean(authState.user)}
+			edit={Boolean(authState.user && ration && authState.user.id === ration.user)}
 		/>
 
 		<div class="flex justify-center space-x-1 sm:space-x-5 text-xs sm:text-base">

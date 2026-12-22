@@ -3,16 +3,21 @@
 
 	let { objectData = $bindable(), metrics, detailed } = $props();
 
+	let basicMetrics = $derived(metrics.filter((x: Column) => x.cat === 'Βασικοί Δείκτες Χημικής Σύστασης'));
+	let mineralMetrics = $derived(metrics.filter((x: Column) => x.cat === 'Μέταλλα'));
+	let energyMetrics = $derived(metrics.filter((x: Column) => x.cat === 'Δείκτες Ενέργειας'));
+	let aminoMetrics = $derived(metrics.filter((x: Column) => x.cat === 'Αμινοξέα'));
 </script>
 		{#if detailed}
 			<p class="underline w-full">Βασικοί Δείκτες Χημικής Σύστασης: <small >(g/kg)</small></p>
 		{/if}
-		{#each metrics.filter((x) => x.cat == 'Βασικοί Δείκτες Χημικής Σύστασης') as metric}
+		{#each basicMetrics as metric}
 			<div class="form-item">
 				<p class="">{detailed ? metric?.labelgr : metric?.gr}</p>
 				<input
 					class="rounded-lg ml-2"
 					type="number"
+					aria-label={metric?.labelgr || metric?.gr || metric?.Title}
 					bind:value={objectData[metric.Title]}
 					step="0.3"
 					min="0"
@@ -24,13 +29,14 @@
 		{#if detailed}
 			<p class="underline w-full">Μέταλλα: <small>(g/kg)</small></p> 
 		{/if}
-		{#each metrics.filter((x) => x.cat == 'Μέταλλα') as metric}
+		{#each mineralMetrics as metric}
 			<!-- {#if key != 'user' && key != 'updated' && ke != 'created' && key != 'Title' && key != 'id' && key != 'collectionId' && key != 'collectionName'} -->
 			<div class="form-item">
 				<p>{detailed ? metric?.labelgr : metric?.gr}</p>
 				<input
 					class="rounded-lg ml-2"
 					type="number"
+					aria-label={metric?.labelgr || metric?.gr || metric?.Title}
 					bind:value={objectData[metric.Title]}
 					step="0.3"
 					min="0"
@@ -41,12 +47,13 @@
 		{#if detailed}
 			<p class="underline w-full">Δείκτες Ενέργειας: <small >(kcal/kg)</small></p>
 		{/if}
-		{#each metrics.filter((x) => x.cat == 'Δείκτες Ενέργειας') as metric}
+		{#each energyMetrics as metric}
 			<div class="form-item">
 				<p>{detailed ? metric?.labelgr : metric?.gr}</p>
 				<input
 					class="rounded-lg ml-2"
 					type="number"
+					aria-label={metric?.labelgr || metric?.gr || metric?.Title}
 					bind:value={objectData[metric.Title]}
 					step="0.3"
 					min="0"
@@ -57,12 +64,13 @@
 		{#if detailed}
 			<p class="underline w-full">Αμινοξέα: <small >(g/kg)</small></p>
 		{/if}
-		{#each metrics.filter((x) => x.cat == 'Αμινοξέα') as metric}
+		{#each aminoMetrics as metric}
 			<div class="form-item">
 				<p>{detailed ? metric?.labelgr : metric?.gr}</p>
 				<input
 					class="rounded-lg ml-2"
 					type="number"
+					aria-label={metric?.labelgr || metric?.gr || metric?.Title}
 					bind:value={objectData[metric.Title]}
 					step="0.3"
 					min="0"

@@ -272,11 +272,19 @@ export async function solveRation(glpk: any, input: SolveInput): Promise<SolveRe
  * Cost–footprint trade-off by the epsilon-constraint method:
  * least-cost (F_hi) and least-footprint (F_lo) ends, then `steps` caps in between.
  */
-export async function paretoFront(glpk: any, input: SolveInput, steps = 8): Promise<ParetoResult> {
+export async function paretoFront(
+	glpk: any,
+	input: SolveInput,
+	steps = 8,
+	precomputedCheap?: SolveResult
+): Promise<ParetoResult> {
 	const base = { ...input, footprintCap: undefined };
 	const invalid = validate(base, true);
 	if (invalid.length) return { status: 'invalid', reasons: invalid };
-	const cheap = await solveRation(glpk, { ...base, objective: 'cost' });
+	const cheap =
+		precomputedCheap && precomputedCheap.status === 'optimal' && isNum(precomputedCheap.footprint)
+			? precomputedCheap
+			: await solveRation(glpk, { ...base, objective: 'cost' });
 	if (cheap.status !== 'optimal') return cheap;
 	const green = await solveRation(glpk, { ...base, objective: 'footprint' });
 	if (green.status !== 'optimal') return green;
