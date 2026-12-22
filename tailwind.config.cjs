@@ -2,7 +2,6 @@
 
 // 1. Import the Skeleton plugin
 const { skeleton } = require('@skeletonlabs/tw-plugin');
-// import forms from '@tailwindcss/forms';
 /** @type {import('tailwindcss').Config} */
 module.exports = {
 	// 2. Opt for dark mode to be handled via the class method
@@ -16,9 +15,6 @@ module.exports = {
 	],
 	theme: {
 		extend: {
-			fontFamily:{
-				osans:['Open-sans'],
-				},
 			keyframes: {
 				wiggle: {
 					'0%, 100%': { transform: 'rotate(-9deg)' },
@@ -40,7 +36,6 @@ module.exports = {
 		},
 	},
 	plugins: [
-		// forms,
 		skeleton({
 			themes: { preset: ["crimson"] }
 		})

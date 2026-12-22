@@ -1,7 +1,7 @@
 <script lang="ts">
 	import SignInGoogle from '../../lib/SignInGoogle.svelte';
 
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { authState } from '$lib/pocketbase.svelte';
 	import SignInFacebook from '$lib/SignInFacebook.svelte';
 	import { enhance } from '$app/forms';
 	import LoadingCircles from '$lib/Loading Circles.svelte';
@@ -9,9 +9,6 @@
 	import { RadioGroup, RadioItem, getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	import { goto } from '$app/navigation';
-	import { appState } from '$lib/stores/data.svelte';
-	import Error from '../+error.svelte';
-	import { P } from 'flowbite-svelte';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'This message will auto-hide after 3 seconds.',
@@ -27,7 +24,7 @@
 </script>
 
 {#if authState.user}
-	<p>Είσαι ήδη εγγεργραμμένος!</p>
+	<p>Είσαι ήδη εγγεγραμμένος!</p>
 	<a
 		href="/"
 		class="my-3 btn btn-lg w-full variant-ghost-surface hover:underline hover:variant-filled-primary"
@@ -44,12 +41,11 @@
 				<form
 					method="POST"
 					action="?/register"
-					use:enhance={({ formElement, formData, action, cancel }) => {
+					use:enhance={() => {
 						loading = true;
 						return async ({ result }) => {
 							loading = false;
-							console.log(result);
-							try {
+							if (result.type === 'success' && result.data?.registered) {
 								te.message = 'Επιτυχής εγγραφή!';
 								te.background = 'bg-green-600';
 								toastStore.trigger(te);
@@ -57,11 +53,15 @@
 								te.message = 'Συνδέσου αφού επιβεβαιώσεις το email σου!';
 								toastStore.trigger(te);
 								goto('/login');
-							} catch (e) {
-								console.log(e);
-								text = 'Δεν μπόρεσε να πραγματοποιηθεί εγγραφή.'.concat(String(e));
+							} else {
+								const msg =
+									result.type === 'failure'
+										? (result.data as any)?.message
+										: result.type === 'error'
+											? (result.error as any)?.message
+											: undefined;
 								te.background = 'bg-red-500';
-								te.message = text;
+								te.message = msg || 'Δεν μπόρεσε να πραγματοποιηθεί εγγραφή.';
 								toastStore.trigger(te);
 							}
 						};
@@ -71,8 +71,8 @@
 						<p class="text-xl text-[color:var(--ink)] pt-4 mr-5">Είμαι:</p>
 						<div>
 							<RadioGroup active="variant-filled-success" hover="hover:variant-soft-success">
-								<RadioItem bind:group={val} name="justify" value={0}>Ιδιώτης</RadioItem>
-								<RadioItem bind:group={val} name="justify" value={1}>Φοιτητής</RadioItem>
+								<RadioItem bind:group={val} name="Student" value={0}>Ιδιώτης</RadioItem>
+								<RadioItem bind:group={val} name="Student" value={1}>Φοιτητής</RadioItem>
 							</RadioGroup>
 						</div>
 					</div>
@@ -97,7 +97,7 @@
 							<label
 								for="name"
 								class="block my-3 text-xl text-[color:var(--ink)] dark:text-gray-200 text-left"
-								>Όνοματεπώνυμο (προεραιτικό)</label
+								>Ονοματεπώνυμο (προαιρετικό)</label
 							>
 							<input
 								type="text"
@@ -170,7 +170,7 @@
 
 					<p class="my-3 text-[color:var(--ink)]">ή</p>
 					<div class="flex space-x-5">
-						<SignInGoogle text={'Κάνε έγγραφή με'} />
+						<SignInGoogle text={'Κάνε εγγραφή με'} />
 						<SignInFacebook text={'Κάνε εγγραφή με'} />
 					</div>
 				</form>

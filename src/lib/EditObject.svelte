@@ -40,9 +40,6 @@
 		}
 	};
 
-	let record = $state(objectData);
-	$effect(() => { objectData = record; });
-
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'This message will auto-hide after 3 seconds.',
@@ -55,7 +52,8 @@
 	async function test() {}
 	const saveChanges = async () => {
 		try {
-			record = await pb.collection('feeds').update(objectData.id, objectData);
+			const updated = await pb.collection('feeds').update(objectData.id, objectData);
+			objectData = updated;
 			te.message = 'Αποθηκεύτηκε επιτυχώς!';
 			toastStore.trigger(te);
 		} catch (err) {
@@ -73,7 +71,7 @@
 				<p class="text-black">Τίτλος:</p>
 				<input class="rounded-lg" type="text" bind:value={objectData.Title} />
 			</div>
-			<button aria-label="Delete Feed" class="sm:ml-3" onclick={del}>
+			<button aria-label="Διαγραφή ζωοτροφής" class="sm:ml-3" onclick={del}>
 				<svg
 					class="w-6 h-6 text-red-800 dark:text-white"
 					aria-hidden="true"

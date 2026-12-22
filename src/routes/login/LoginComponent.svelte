@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import { authState, pb } from '$lib/pocketbase.svelte';
-	import { appState } from '$lib/stores/data.svelte';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { pb, loadUserData } from '$lib/pocketbase.svelte';
 	import SignInGoogle from '$lib/SignInGoogle.svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
@@ -13,10 +12,8 @@
 		message: 'This message will auto-hide after 3 seconds.',
 		timeout: 3000
 	};
-	let formData: FormData;
-	let username = $state("");
-	let password = $state("");
-	let text = $state('loading');
+	let username = $state('');
+	let password = $state('');
 	let loading = $state(false);
 	let showVerification = $state(false);
 	let emailVerif = $state('');
@@ -37,42 +34,34 @@
 		<form
 			method="POST"
 			action="?/login"
-			use:enhance={({ formElement, formData, action, cancel }) => {
+			use:enhance={() => {
 				loading = true;
-				text = 'loading...';
 				return async ({ result }) => {
 					loading = false;
 					try {
 						if (result.type === 'success' && result.data?.verified) {
-							const data = result.data as any;
-							pb.authStore.loadFromCookie(data.st);
 							te.message = 'Επιτυχής είσοδος!';
 							te.background = 'bg-green-600';
 							toastStore.trigger(te);
-							let d =
-								(await pb.collection('feeds').getFullList({
-									sort: '-created'
-								})) || [];
-							if (d.length > 0) appState.userFeeds = d;
-							let r = await pb.collection('rations').getFullList({
-								sort: '-created'
-							});
-							// Cast to any to bypass loose typing of State vs RecordModel
-							if (r.length > 0) appState.userRations = r as any;
-							try {
-								goto('/');
-							} catch (error) {
-								console.log(error);
-							}
+							await invalidateAll();
+							await loadUserData();
+							goto('/');
 						} else if (result.type === 'success' && !result.data?.verified) {
 							showVerification = true;
-							emailVerif = (result.data as any)?.email;
+							emailVerif = (result.data as any)?.email ?? username;
+						} else if (result.type === 'failure' || result.type === 'error') {
+							const msg =
+								result.type === 'failure'
+									? (result.data as any)?.message
+									: (result.error as any)?.message;
+							te.background = 'bg-red-500';
+							te.message = msg || 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
+							toastStore.trigger(te);
 						}
 					} catch (e) {
 						console.log(e);
-						text = 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
 						te.background = 'bg-red-500';
-						te.message = text;
+						te.message = 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
 						toastStore.trigger(te);
 					}
 				};
@@ -127,7 +116,7 @@
 						<p class="">
 							Έχει σταλεί μήνυμα επιβεβαίωσης στο mail σου! Επιβεβαίωσε το email σου πριν συνδεθείς!
 						</p>
-						<button class="koumpi text-xs sm:text-base" onclick={sendVerif}
+						<button type="button" class="koumpi text-xs sm:text-base" onclick={sendVerif}
 							>Ζήτα ξανά email επιβεβαίωσης</button
 						>
 					</div>

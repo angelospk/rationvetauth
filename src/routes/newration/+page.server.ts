@@ -1,13 +1,13 @@
-import type { Actions } from "@sveltejs/kit";
+import type { Actions } from '@sveltejs/kit';
+import type { PageServerLoad } from './$types';
 
-export async function load({  url }): Promise<{ ration_id: string; }> {
-    const ration_id:string = url.searchParams.get('id')||"";
-    return { ration_id };}
+export const load: PageServerLoad = async ({ url }): Promise<{ ration_id: string }> => {
+	return { ration_id: url.searchParams.get('id') || '' };
+}
 
 export const actions: Actions = {
-    sendemail: async ({request})=>{
-        const data=Object.fromEntries(await request.formData())
-        return {e:data.email}
-    }
-    
-};  
+	sendemail: async ({ request }) => {
+		const email = (await request.formData()).get('email');
+		return { e: typeof email === 'string' ? email : '' };
+	}
+};

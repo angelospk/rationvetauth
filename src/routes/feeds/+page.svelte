@@ -3,10 +3,6 @@
 	import {
 		Accordion,
 		AccordionItem,
-		Avatar,
-		RadioGroup,
-		RadioItem,
-		SlideToggle,
 		getModalStore
 	} from '@skeletonlabs/skeleton';
 	import EditObject from '$lib/EditObject.svelte';
@@ -16,10 +12,6 @@
 	import { onMount } from 'svelte';
 	import type { Feed } from '$lib/stores/types';
 	import FeedDetails from '$lib/FeedDetails.svelte';
-	import LoadingCircles from '$lib/Loading Circles.svelte';
-	import { Popover, Button } from 'flowbite-svelte';
-	import { fly } from 'svelte/transition';
-	let mounted = $state(false);
 	const modalStore = getModalStore();
 	const modal: ModalSettings = {
 		type: 'component',
@@ -41,7 +33,6 @@
 			console.log(r);
 			appState.userFeeds = r;
 		}
-		mounted=true;
 	});
 	function createEmpty(): Partial<Feed> {
 		let empty: Partial<Feed> = {};
@@ -83,27 +74,16 @@
 
 
 
-{#if mounted}
-<Popover
-	triggeredBy="#as"
-	class="p-1 text-xs bg-gradient-to-b from-transparent to-error-600  shadow-lg z-10  "
->
-	<div class="">
-		<p class="text-black">Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων</p>
-	</div>
-</Popover>
-<div in:fly={{ y: -200, duration: 1000 }} class="flex justify-between mb-4">
-	<h1 class="heading  mb-6 mx-auto text-3xl lg:text-5xl">Οι Τροφές μου</h1>
-	<div class="" id="as">
+<div class="flex justify-between mb-4">
+	<h1 class="heading mb-6 mx-auto text-3xl lg:text-5xl">Οι Τροφές μου</h1>
+	<div id="as" title="Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων">
 		<label class="flex items-center space-x-2 card p-2 text-xs">
 			<input class="checkbox" type="checkbox" bind:checked={detailed} />
 			<p>Αναλυτική Σύσταση</p>
 		</label>
 	</div>
 </div>
-{/if}
-{#if mounted}
-<div in:fly={{ y: 200, duration: 1000 }}>
+<div>
 <Accordion >
 		{#each appState.userFeeds as da, i}
 			<AccordionItem>
@@ -167,7 +147,8 @@
 					<div class="flex-container">
 						<div class="flex justify-center w-full">
 							<button
-                aria-label="Template Feed"
+								aria-label="Πρότυπη ζωοτροφή"
+								title="Βάλε μια από τις γνωστές τροφές ως πρότυπο!"
 								class="koumpi mt-2"
 								id="b2"
 								onclick={() => {
@@ -175,7 +156,7 @@
 								}}>Πρότυπο τροφής</button
 							>
 							<button
-                aria-label="Empty Feed"
+								aria-label="Κενή ζωοτροφή"
 								class="sm:ml-3"
 								onclick={() => {
 									empty = createEmpty();
@@ -198,14 +179,6 @@
 								</svg>
 							</button>
 						</div>
-						<Popover
-							triggeredBy="#b2"
-							class="p-2 bg-gradient-to-b from-transparent to-error-600 shadow-lg border-0 "
-						>
-							<div class="">
-								<p class="text-black">Βάλε μια από τις γνωστές τροφές ως πρότυπο!</p>
-							</div>
-						</Popover>
 						<div class="form-item mx-auto sm:mx-0 sm:mr-3">
 							<p>Τίτλος:</p>
 							<input class="rounded-lg ml-1" type="text" bind:value={empty.Title} />
@@ -218,13 +191,9 @@
 		</AccordionItem>
 		<!-- ... -->
 	</Accordion>
-</div>	
-{/if}
+</div>
 
 <style >
-	p,h1{
-		color: whitesmoke;
-	}
 	.flex-container {
 		display: flex;
 		flex-wrap: wrap; /* Allow items to wrap to a new line */

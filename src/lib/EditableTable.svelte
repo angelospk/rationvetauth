@@ -4,6 +4,7 @@
 	import TableEditButtons from './TableEditButtons.svelte';
 
 	import { normalizeGreek } from './greekfuncts';
+	import { convertRationMixtoFeed } from './ration/mix';
 	import { type AutocompleteOption } from '@skeletonlabs/skeleton';
 	import { appState } from '$lib/stores/data.svelte';
 	import { authState, pb } from '$lib/pocketbase.svelte';
@@ -98,6 +99,9 @@
 	]);
 
 
+	let publicFeedIds = $derived(new Set(appState.feeds.map((x) => x.id)));
+	let userFeedIds = $derived(new Set(appState.userFeeds.map((x) => x.id)));
+
 	let minimalSelected = $derived(!ratiosSelected
 		? selected.map((item) => {
 				if (item.user) {
@@ -107,8 +111,8 @@
 				}
 		  })
 		: selected.map((item) => {
-				if (!appState.feeds.map((x) => x.id).includes(item.id)) {
-					if (appState.userFeeds.map((x) => x.id).includes(item.id))
+				if (!publicFeedIds.has(item.id)) {
+					if (userFeedIds.has(item.id))
 						return { id: item.id, ratio: item.ratio, public: false, mix: false };
 					else return { id: item.id, ratio: item.ratio, mix: true, public: false };
 				} else {
@@ -127,157 +131,114 @@
 
 	let waitingtoLoadState = true;
 
-	async function convertRationMixtoFeed(ration: State) {
-		// async function convertRationMixtoFeed(ration: State): Promise<Feed> {
-		let selectedMixFeeds: Feed[] = [];
-		let publicFeeds: Feed[] = ration.tableState.selfeeds.filter((x) => x.public);
-		publicFeeds.forEach((item) => {
-			const feedItem = appState.feeds.find((feed) => feed.Title === item.Title);
-			if (feedItem) {
-				feedItem.ratio = ration.tableState.ratios
-					? item.ratio
-					: item.weight || 0 / ration.totalWeight;
-				selectedMixFeeds.push(feedItem);
-			} else {
-				//no public food found
-				console.log(`Δε βρέθηκε η τροφή ${item.Title} στη βάση δεδομένων.`);
-				te.message = `Δε βρέθηκε η τροφή ${item.Title} στη βάση δεδομένων.`;
-				te.background = 'bg-error-400';
-				toastStore.trigger(te);
-			}
-		});
-		let foods2Fetch: string[] = [];
-		let uFeedsRead: Feed[] = ration.tableState.selfeeds.filter((x) => !x.public && !x.mix);
-		uFeedsRead.forEach((item) => {
-			const feedItem = appState.userFeeds.find((feed) => feed.id === item.id);
-			if (feedItem) {
-				feedItem.ratio = ration.tableState.ratios
-					? item.ratio
-					: item.weight || 0 / ration.totalWeight;
-				selectedMixFeeds.push(feedItem);
-			} else {
-				if (item.id) foods2Fetch.push(item.id);
-			}
-		});
-		let fetchedFeeds: Feed[] = [];
-		if (foods2Fetch.length > 0) {
-			foods2Fetch.forEach(async (id) => {
-				try {
-					const feched = await pb.collection('feeds').getOne(id);
-					fetchedFeeds.push(feched);
-				} catch (error) {
-					console.log('error fetching feeds', error);
-				}
-			});
-		}
-		if (fetchedFeeds && fetchedFeeds.length > 0 && uFeedsRead && uFeedsRead.length > 0) {
-			fetchedFeeds.forEach((item) => {
-				const found = uFeedsRead.find((x) => x.id == item.id);
-				if (found) {
-					found.ratio = ration.tableState.ratios
-						? item.ratio || 0
-						: item.weight || 0 / ration.totalWeight;
-					selectedMixFeeds.push(item);
-				}
-			});
-		}
-		let mixFeeds: Feed[] = ration.tableState.selfeeds.filter((x) => !x.public && x.mix);
-		mixFeeds.forEach(async (item) => {
-			try {
-				const rationMix: State = await pb.collection('rations').getOne(item.id);
-				const userFeedItem = await convertRationMixtoFeed(rationMix);
-				userFeedItem.ratio = ration.tableState.ratios
-					? item.ratio || 0
-					: item.weight || 0 / ration.totalWeight;
-				// might need to update feed weights or ratios here
-				selectedMixFeeds.push(userFeedItem);
-			} catch (error) {
-				console.log('Δε βρέθηκε το σιτηρέσιο στη βάση δεδομένων.', error);
-				te.message = 'Δε βρέθηκε ένα σιτηρέσιο στη βάση δεδομένων.';
-				te.background = 'bg-error-400';
-				toastStore.trigger(te);
-			}
-		});
-
-		// create a feed item
-		let feed = appState.feeds[0];
-		for (let x in feed) {
-			if (typeof feed[x] == 'number') feed[x] = 0;
-		}
-
-		selectedMixFeeds.forEach((item) => {
-			for (let x in feed) {
-				if (typeof feed[x] == 'number' && x != 'weight' && x != 'ratio') {
-					const r = (item.ratio || 0) > 1 ? (item.ratio || 0) / 100 : (item.ratio || 0);
-					feed[x] += item[x] * r;
-				}
-			}
-		});
-		feed.Title = ration.rationName;
-		feed.weight = ration.totalWeight;
-		feed.ratio = 0;
-		feed.id = ration.id;
-		feed.mix = true;
-		return feed;
-	};
+	function warnMix(message: string) {
+		te.message = message;
+		te.background = 'bg-error-400';
+		toastStore.trigger(te);
+	}
 
 	async function readState(tableState: TableState) {
-		for (const item of tableState.selfeeds) {
-			if (item.id) {
-				let userFeedItem: Feed | undefined = appState.userFeeds.find((feed) => feed.id === item.id);
-				let itemIsByUser = true;
-				if (!userFeedItem) {
-					itemIsByUser = false;
-					try {
-						userFeedItem = await pb.collection('feeds').getOne(item.id, {
-							expand: 'user'
-						});
-					} catch (err) {
-						if (item.mix) {
-							//fortwse to ration ws trofi
-							try {
-								const rationMix: State = await pb.collection('rations').getOne(item.id);
-								userFeedItem = await convertRationMixtoFeed(rationMix);
-							} catch (error) {
-								te.message = 'Δε βρέθηκε το σιτηρέσιο στη βάση δεδομένων.';
-								te.background = 'bg-error-400';
+		const resolved = await Promise.all(
+			tableState.selfeeds.map(async (item) => {
+				if (item.id) {
+					let userFeedItem: Feed | undefined = appState.userFeeds.find((feed) => feed.id === item.id);
+					let itemIsByUser = true;
+					if (!userFeedItem) {
+						itemIsByUser = false;
+						try {
+							userFeedItem = await pb.collection('feeds').getOne(item.id, {
+								expand: 'user'
+							});
+						} catch (err) {
+							if (item.mix) {
+								try {
+									const rationMix: State = await pb.collection('rations').getOne(item.id);
+									userFeedItem = await convertRationMixtoFeed(rationMix, {
+										feeds: appState.feeds,
+										userFeeds: appState.userFeeds,
+										onWarning: warnMix
+									});
+								} catch (error) {
+									warnMix('Δε βρέθηκε το σιτηρέσιο στη βάση δεδομένων.');
+								}
+							} else {
+								console.log(err);
 								toastStore.trigger(te);
 							}
-						} else {
-							console.log(err);
-							toastStore.trigger(te);
 						}
 					}
-				}
-				if (userFeedItem && userFeedItem.Title) {
-					userFeedItem.weight = item.weight; // Update the weight
-					if (!authState.user || !itemIsByUser) {
-						if (!appState.feeds.some((x) => x.id == userFeedItem?.id)) {
-							appState.feeds = [...appState.feeds, userFeedItem];
-						}
-						if (!inputChipList.includes(userFeedItem.Title)) {
-							inputChipList.push(userFeedItem.Title);
-						}
-					} else {
-						if (!inputChipListUser.includes(userFeedItem.Title)) {
-							inputChipListUser.push(userFeedItem.Title);
-						}
+					if (userFeedItem && userFeedItem.Title) {
+						return { kind: 'id' as const, item, feed: userFeedItem, itemIsByUser };
+					}
+				} else if (item.Title) {
+					const feedItem = appState.feeds.find((feed) => feed.Title === item.Title);
+					if (feedItem) {
+						return { kind: 'title' as const, item, feed: feedItem };
 					}
 				}
-			} else if (item.Title) {
-				const feedItem = appState.feeds.find((feed) => feed.Title === item.Title);
+				return null;
+			})
+		);
 
-				if (feedItem) {
-					feedItem.weight = item.weight; // Update the weight
-					inputChipList.push(item.Title); // Add to inputChipList
+		const newPublicFeeds: Feed[] = [];
+		const nextPublicIds = new Set(appState.feeds.map((x) => x.id));
+		const nextUserFeeds = [...appState.userFeeds];
+		const nextPublicFeeds = [...appState.feeds];
+		let userFeedsChanged = false;
+		let publicFeedsChanged = false;
+		const nextChipList = [...inputChipList];
+		const nextChipListUser = [...inputChipListUser];
+
+		for (const entry of resolved) {
+			if (!entry) continue;
+			if (entry.kind === 'id') {
+				const { feed: rawFeed, item, itemIsByUser } = entry;
+				const userFeedItem: Feed = { ...rawFeed, weight: item.weight };
+				if (!authState.user || !itemIsByUser) {
+					if (!nextPublicIds.has(userFeedItem.id)) {
+						nextPublicIds.add(userFeedItem.id);
+						newPublicFeeds.push(userFeedItem);
+					}
+					if (userFeedItem.Title && !nextChipList.includes(userFeedItem.Title)) {
+						nextChipList.push(userFeedItem.Title);
+					}
+				} else {
+					const idx = nextUserFeeds.findIndex((f) => f.id === userFeedItem.id);
+					if (idx !== -1) {
+						nextUserFeeds[idx] = userFeedItem;
+						userFeedsChanged = true;
+					}
+					if (userFeedItem.Title && !nextChipListUser.includes(userFeedItem.Title)) {
+						nextChipListUser.push(userFeedItem.Title);
+					}
 				}
+			} else {
+				const idx = nextPublicFeeds.findIndex((f) => f.Title === entry.feed.Title);
+				if (idx !== -1) {
+					nextPublicFeeds[idx] = { ...entry.feed, weight: entry.item.weight };
+					publicFeedsChanged = true;
+				}
+				if (entry.item.Title) nextChipList.push(entry.item.Title);
 			}
 		}
 
-		if (tableState.extraCols && tableState.extraCols.length > 0) {
-			inputmlist.push(...tableState.extraCols);
+		if (userFeedsChanged) {
+			appState.userFeeds = nextUserFeeds;
 		}
-		return { inputChipListUser, inputChipList, inputmlist };
+		if (publicFeedsChanged || newPublicFeeds.length > 0) {
+			appState.feeds = [...nextPublicFeeds, ...newPublicFeeds];
+		}
+
+		const nextMlist =
+			tableState.extraCols && tableState.extraCols.length > 0
+				? [...inputmlist, ...tableState.extraCols]
+				: inputmlist;
+
+		return {
+			inputChipListUser: nextChipListUser,
+			inputChipList: nextChipList,
+			inputmlist: nextMlist
+		};
 	}
 
 	$effect(() => {

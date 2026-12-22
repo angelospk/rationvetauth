@@ -29,6 +29,6 @@ let res = $state();
     </form>
     {:else}
     <h1 class="text-xl">Είσαι συνδεδεμένος, δε χρειάζεται να επαναφέρεις τον κωδικό σου.</h1>
-    <button class="koumpi my-3 w-max-wd"><a href="/">Αρχική</a></button>
+    <a class="koumpi inline-block my-3 w-max" href="/">Αρχική</a>
     {/if}
 </main>

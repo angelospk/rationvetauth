@@ -28,12 +28,24 @@
 	});
 
 	let reduce = $state(false);
+	let svgEl: SVGSVGElement | undefined = $state();
 	onMount(() => {
 		reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!svgEl || typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) {
+				svgEl?.unpauseAnimations?.();
+			} else {
+				svgEl?.pauseAnimations?.();
+			}
+		});
+		observer.observe(svgEl);
+		return () => observer.disconnect();
 	});
 </script>
 
 <svg
+	bind:this={svgEl}
 	class="hero"
 	viewBox="0 0 560 400"
 	role="img"

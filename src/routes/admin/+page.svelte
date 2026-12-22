@@ -29,10 +29,12 @@
 	}
 
 	let { cl = '' } = $props();
-	onMount(async () => {
-		if (pb.authStore.isAdmin) goto('/admin/dashboard');
+	onMount(() => {
+		if (pb.authStore.isAdmin) {
+			goto('/admin/dashboard');
+			return;
+		}
 		pb.authStore.clear();
-		pb.admins.authRefresh();
 	});
 </script>
 
@@ -46,35 +48,28 @@
 		<form
 			method="POST"
 			action="?/login"
-			use:enhance={({ formElement, formData, action, cancel }) => {
+			use:enhance={() => {
 				loading = true;
 				text = 'loading...';
 				return async ({ result }) => {
-					// `result` is an `ActionResult` object
 					loading = false;
-					console.log(result);
-
 					if (result.type === 'success' && result.data?.admin) {
-						const data = result.data as any;
-						let d = pb.authStore.loadFromCookie(data.st);
-						try {
-							// get an up-to-date auth store state by veryfing and refreshing the loaded auth model (if any)
-							pb.authStore.isValid && (await invalidateAll());
-						} catch (_) {
-							// clear the auth store on failed refresh
-							pb.authStore.clear();
-						}
+						await invalidateAll();
 						te.message = 'Επιτυχής είσοδος!';
 						te.background = 'bg-green-600';
 						toastStore.trigger(te);
 						goto('/admin/dashboard');
 					} else {
-						// console.log(e);
-						text = 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
+						const msg =
+							result.type === 'failure'
+								? (result.data as any)?.message
+								: result.type === 'error'
+									? (result.error as any)?.message
+									: undefined;
+						text = msg || 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
 						te.background = 'bg-red-500';
 						te.message = text;
 						toastStore.trigger(te);
-						// loading=true
 					}
 				};
 			}}

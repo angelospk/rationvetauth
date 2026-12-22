@@ -1,34 +1,13 @@
 <script lang="ts">
 	import AccordionSaveShare from '../../lib/AccordionSaveShare.svelte';
-
 	import EditableTable from '$lib/EditableTable.svelte';
-	import {
-		Accordion,
-		AccordionItem,
-		getToastStore,
-		type PopupSettings,
-		type ToastSettings
-	} from '@skeletonlabs/skeleton';
-	// Your Svelte component
 	import { authState, pb } from '$lib/pocketbase.svelte';
 	import type { State } from '$lib/stores/types';
 	import RationInfo from '$lib/RationInfo.svelte';
 	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
-	import { fly } from 'svelte/transition';
 	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
-	const toastStore = getToastStore();
-	let te: ToastSettings = {
-		message: 'Δεν μπόρεσε να αποθηκευτεί το σιτηρέσιο.',
-		timeout: 3000,
-		background: 'bg-green-600'
-	};
-	const popupHover: PopupSettings = {
-		event: 'hover',
-		target: 'popupHover',
-		placement: 'bottom'
-	};
-	let send2Email: string;
+
 	let record = $state<State>();
 	let loadedTable = $state(false);
 	let currentState = $state<State>({
@@ -36,30 +15,11 @@
 		producerName: '',
 		totalWeight: 0,
 		tableState: { selfeeds: [], extraCols: [] }
-	} as State);
+	} as unknown as State);
 	let rationName = $state('');
 	let producerName = $state(authState.user?.name || '');
 	let currentDate = $state<string>(new Date().toISOString().split('T')[0]);
 
-	async function saveRation() {
-		let ration2save = { ...currentState };
-		ration2save.date = currentDate;
-		ration2save.user = authState.user?.id;
-		if (ration2save.producerName == '') ration2save.producerName = authState.user?.name;
-		console.log(ration2save);
-		try {
-			const record = await pb.collection('rations').create(ration2save);
-			te.message = 'Ο πίνακας σιτηρεσίου αποθηκεύτηκε επιτυχώς!';
-			te.background = 'bg-green-600';
-			toastStore.trigger(te);
-		} catch (error) {
-			console.log(error);
-			// te.message=+"Πληροφορίες: ".concat(error)
-			te.background = 'bg-red-600';
-			toastStore.trigger(te);
-		}
-	}
-	let mounted = $state(false);
 	onMount(() => {
 		// A mix handed over from the automatic page ("Συνέχισε χειροκίνητα"), read once.
 		try {
@@ -74,7 +34,6 @@
 		} catch {
 			/* no handoff: start with an empty table */
 		}
-		mounted = true;
 	});
 	async function loadration() {
 		try {
@@ -86,9 +45,6 @@
 		rationName = record?.rationName ?? '';
 		producerName = record?.producerName ?? '';
 	}
-	const print = () => {
-		window.print();
-	};
 
 	$effect(() => {
 		if ($page.data?.ration_id) {
@@ -98,58 +54,49 @@
 </script>
 
 <div class="hide-scrollbar">
-	{#if mounted}
-		<div class="mtitle print:hidden">
-			<h1>Νέο σιτηρέσιο</h1>
-			<ModeSwitch current="manual" />
+	<div class="mtitle print:hidden">
+		<h1>Νέο σιτηρέσιο</h1>
+		<ModeSwitch current="manual" />
+	</div>
+	<form id="FeedRationForm" onsubmit={(e) => e.preventDefault()}>
+		<div class="step print:hidden">
+			<h2>Βήμα 1: Γενικές Πληροφορίες</h2>
 		</div>
-	{/if}
-	{#if mounted}
-		<form
-			in:fly={{ y: 200, duration: 1000 }}
-			id="FeedRationForm"
-			onsubmit={(e) => e.preventDefault()}
-		>
-			<div class="step print:hidden">
-				<h2>Βήμα 1: Γενικές Πληροφορίες</h2>
-			</div>
 
-			<div class="info">
-				Συμπληρώστε μόνο αν έχετε σκοπό να αποθηκεύσετε ή να αποστείλετε το σιτηρέσιο.
-			</div>
-			<RationInfo bind:rationName bind:producerName bind:currentDate editable={true} />
-			<!-- <GeneralInfo bind:rationName={rationName} bind:producerName={producerName} bind:currentDate /> -->
+		<div class="info">
+			Συμπληρώστε μόνο αν έχετε σκοπό να αποθηκεύσετε ή να αποστείλετε το σιτηρέσιο.
+		</div>
+		<RationInfo bind:rationName bind:producerName bind:currentDate editable={true} />
+		<!-- <GeneralInfo bind:rationName={rationName} bind:producerName={producerName} bind:currentDate /> -->
 
-			<hr />
+		<hr />
 
-			<div class="step print:hidden">
-				<h2>Βήμα 2: Εισαγωγή Τροφών</h2>
-			</div>
-			<div class="hidden print:block text-center text-lg my-3">Πίνακας Σιτηρεσίου</div>
-			<div class="info" style="">
-				Σημείωση: Προσθέστε τροφές πατώντας στο "Δημόσιες Τροφές".<br />
-			</div>
+		<div class="step print:hidden">
+			<h2>Βήμα 2: Εισαγωγή Τροφών</h2>
+		</div>
+		<div class="hidden print:block text-center text-lg my-3">Πίνακας Σιτηρεσίου</div>
+		<div class="info">
+			Σημείωση: Προσθέστε τροφές πατώντας στο "Δημόσιες Τροφές".<br />
+		</div>
 
-			{#if !loadedTable}
-				<EditableTable bind:rationName bind:producerName bind:currentState />
-			{:else}
-				<EditableTable stage2Read={record} bind:rationName bind:producerName bind:currentState />
-			{/if}
-			<!-- {(currentState)} -->
-			<div class="step print:hidden">
-				<h2>Βήμα 3: Αποθήκευση / Διαμοιρασμός</h2>
-			</div>
-			<div class="info" style="">
-				Επιλέξτε μια ή και περισσότερες από τις παρακάτω επιλογές.<br />
-			</div>
-			<AccordionSaveShare bind:currentState bind:currentDate></AccordionSaveShare>
-		</form>
-		<hr class="my-3" />
-		<p class="srcnote print:hidden">
-			1. Πηγή Δημόσιων Τροφών: Π. Φλώρου-Πανέρη, Ε. Χρηστάκη, και Η. Γιάννενας, Ζωοτροϕές και
-			καταρτισµός σιτηρεσίων. Θεσσαλονίκη: Τζίολα, 2013
-		</p>
-	{/if}
+		{#if !loadedTable}
+			<EditableTable bind:rationName bind:producerName bind:currentState />
+		{:else}
+			<EditableTable stage2Read={record} bind:rationName bind:producerName bind:currentState />
+		{/if}
+		<div class="step print:hidden">
+			<h2>Βήμα 3: Αποθήκευση / Διαμοιρασμός</h2>
+		</div>
+		<div class="info">
+			Επιλέξτε μια ή και περισσότερες από τις παρακάτω επιλογές.<br />
+		</div>
+		<AccordionSaveShare bind:currentState bind:currentDate></AccordionSaveShare>
+	</form>
+	<hr class="my-3" />
+	<p class="srcnote print:hidden">
+		1. Πηγή Δημόσιων Τροφών: Π. Φλώρου-Πανέρη, Ε. Χρηστάκη, και Η. Γιάννενας, Ζωοτροϕές και
+		καταρτισµός σιτηρεσίων. Θεσσαλονίκη: Τζίολα, 2013
+	</p>
 </div>
 
 <style lang="postcss">

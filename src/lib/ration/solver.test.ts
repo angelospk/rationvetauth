@@ -311,6 +311,15 @@ describe('paretoFront (epsilon-constraint)', () => {
 		if (res.status !== 'optimal') return;
 		expect(res.points).toHaveLength(1);
 	});
+
+	it('reuses precomputedCheap and produces identical results to uncached paretoFront', async () => {
+		const input = { feeds: [A(), B()], requirements: [cp('>', 150)] };
+		const cheap = await solveRation(glpk, { ...input, objective: 'cost' });
+		expect(cheap.status).toBe('optimal');
+		const uncached = await paretoFront(glpk, input, 4);
+		const cached = await paretoFront(glpk, input, 4, cheap);
+		expect(cached).toEqual(uncached);
+	});
 });
 
 describe('review round 1 regressions', () => {
