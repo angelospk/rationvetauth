@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { pb, loadUserData } from '$lib/pocketbase.svelte';
+	import { pb, loadUserData, syncServerSession } from '$lib/pocketbase.svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	let { text } = $props();
@@ -13,6 +13,7 @@
 	async function loginWithFacebook() {
 		try {
 			await pb.collection('users').authWithOAuth2({ provider: 'facebook' });
+			if (!(await syncServerSession())) throw new Error('Αποτυχία συγχρονισμού σύνδεσης');
 			await loadUserData();
 			goto('/');
 		} catch (err) {

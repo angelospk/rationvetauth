@@ -23,6 +23,21 @@ pb.authStore.onChange(() => {
 	authState.user = pb.authStore.model;
 });
 
+/** Verify the browser session on the server and persist its httpOnly cookie. */
+export async function syncServerSession(): Promise<boolean> {
+	if (!pb.authStore.isValid) return false;
+	const response = await fetch('/api/auth/sync', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ cookie: pb.authStore.exportToCookie() })
+	});
+	if (!response.ok) {
+		pb.authStore.clear();
+		return false;
+	}
+	return true;
+}
+
 function initFeedFields(feeds: Feed[]): Feed[] {
 	feeds.forEach((x: Feed) => {
 		x.weight = 0;

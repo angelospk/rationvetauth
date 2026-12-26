@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { pb, loadUserData } from '$lib/pocketbase.svelte';
+	import { pb, loadUserData, syncServerSession } from '$lib/pocketbase.svelte';
 	import SignInGoogle from '$lib/SignInGoogle.svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
@@ -40,6 +40,8 @@
 					loading = false;
 					try {
 						if (result.type === 'success' && result.data?.verified) {
+								await pb.collection('users').authWithPassword(username, password);
+								if (!(await syncServerSession())) throw new Error('Αποτυχία συγχρονισμού σύνδεσης');
 							te.message = 'Επιτυχής είσοδος!';
 							te.background = 'bg-green-600';
 							toastStore.trigger(te);
