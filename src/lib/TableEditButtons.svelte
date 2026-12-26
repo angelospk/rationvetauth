@@ -88,16 +88,18 @@
 	function validateFoodInput(value: string): boolean {
 		if (!autocompleteOptions.map((x) => x.label).includes(value)) return false;
 		if (inputChipList.includes(value)) return false;
-		if (autocompleteOptions.filter((x) => x.keywords.includes(value))) {
+			if (autocompleteOptions.some((x) => x.keywords?.includes(value))) {
 			return true;
 		}
+			return false;
 	}
 	function validateUserFoodInput(value: string): boolean {
 		if (!userFoodAutocomplete.map((x) => x.label).includes(value)) return false;
 		if (inputChipListUser.includes(value)) return false;
-		if (userFoodAutocomplete.filter((x) => x.keywords.includes(value))) {
+			if (userFoodAutocomplete.some((x) => x.keywords?.includes(value))) {
 			return true;
 		}
+			return false;
 	}
 	function validateMetricInput(value: string): boolean {
 		// console.log(value,feeds);
@@ -106,6 +108,7 @@
 		if (metricsAutocomplete.map((x) => x.label).includes(value)) {
 			return true;
 		}
+			return false;
 	}
 
 </script>

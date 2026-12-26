@@ -94,8 +94,8 @@
 	let columns = $derived(appState.metrics.filter((x) => certain.includes(x.Title) || inputmlist.includes(x.Title)));
 
 	let selected = $derived([
-		...appState.feeds.filter((x) => inputChipList.includes(x.Title)),
-		...appState.userFeeds.filter((x) => inputChipListUser.includes(x.Title))
+			...appState.feeds.filter((x) => inputChipList.includes(x.Title ?? '')),
+			...appState.userFeeds.filter((x) => inputChipListUser.includes(x.Title ?? ''))
 	]);
 
 
@@ -294,7 +294,7 @@
 			edit={true}
 			bind:totalWeight
 			{linear}
-			bind:requirements={requirementsString}
+				requirements={requirementsString}
 			bind:ratiosSelected
 		/>
 	{/key}
@@ -307,7 +307,7 @@
 	bind:inputChipList
 	bind:inputChipListUser
 	bind:inputmlist
-	bind:autocompleteOptions
-	bind:metricsAutocomplete
-	bind:userFoodAutocomplete
+		autocompleteOptions={autocompleteOptions}
+		metricsAutocomplete={metricsAutocomplete}
+		userFoodAutocomplete={userFoodAutocomplete}
 />

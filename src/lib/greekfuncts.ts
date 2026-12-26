@@ -66,7 +66,7 @@ export function transformObject(inputObj: object) {
  * @returns {object} - Reverse Transformed object
  */
 export function reverseTransformObject(inputObj: AnimalReqs): object {
-  const outputObj: { [key: string]: string } = {};
+  const outputObj: { [key: string]: string | number } = {};
 
   for (const req of inputObj.reqs) {
     // Check the 'type' and reverse transform the value accordingly

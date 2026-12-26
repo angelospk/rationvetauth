@@ -1,4 +1,6 @@
-import type { StorageState } from '@playwright/test';
+import type { BrowserContextOptions } from '@playwright/test';
+
+type StorageState = Exclude<BrowserContextOptions['storageState'], undefined>;
 
 function base64Url(obj: Record<string, unknown>): string {
 	return Buffer.from(JSON.stringify(obj))
