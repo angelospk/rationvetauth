@@ -57,7 +57,7 @@
 	let totalWeight = $state(100);
 
 	let solved = $state(false);
-	let certain = !linear
+	let certain = $derived(!linear
 		? [
 				'Title',
 				'weight',
@@ -69,7 +69,7 @@
 				'Calcium',
 				'Phosphorus'
 		  ]
-		: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein'];
+			: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein']);
 
 	let inputmlist = $state<string[]>([]);
 

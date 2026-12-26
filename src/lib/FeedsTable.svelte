@@ -44,11 +44,14 @@
 
 	let tableOptions = $state({
 		displayUnits: { label: 'Εμφάνιση Μονάδων', visible: true },
-		displayPercentage: { label: 'Εμφάνιση Ποσοστού', visible: !linear },
+		displayPercentage: { label: 'Εμφάνιση Ποσοστού', visible: false },
 		displayDMPercentage: { label: 'Εμφάνιση Ποσοστού ανά ΞΟ', visible: false }
 	});
+	$effect(() => {
+		tableOptions.displayPercentage.visible = !linear;
+	});
 
-	let certain = linear
+	let certain = $derived(linear
 		? [
 				'Title',
 				'weight',
@@ -60,7 +63,7 @@
 				'Calcium',
 				'Phosphorus'
 		  ]
-		: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein'];
+			: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein']);
 
 	let totals = $derived.by(() => {
 		const emptySum: Record<string, number> = {};
