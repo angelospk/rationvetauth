@@ -5,6 +5,7 @@ export type FeedGuidance = {
 	max: number;
 	reason: string;
 	source: string;
+	sourceUrl: string;
 };
 
 /** Conservative formulation hints. They are starting points for review, not animal-specific prescriptions. */

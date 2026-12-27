@@ -1,6 +1,4 @@
 <script lang="ts">
-
-	import { pb } from '$lib/pocketbase.svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	import { getModalStore } from '@skeletonlabs/skeleton';
@@ -9,12 +7,7 @@
 	import FeedDetails from './FeedDetails.svelte';
 	const modalStore = getModalStore();
 
-	let {
-		detailed,
-		records = $bindable([]),
-		objectData = $bindable(),
-		metrics
-	} = $props();
+	let { detailed, records = $bindable([]), objectData = $bindable(), metrics } = $props();
 
 	const modal: ModalSettings = {
 		type: 'confirm',
@@ -27,7 +20,8 @@
 		response: async (r: boolean) => {
 			if (r) {
 				try {
-					const record = await pb.collection('feeds').delete(objectData.id);
+					const response = await fetch(`/api/me/feeds/${objectData.id}`, { method: 'DELETE' });
+					if (!response.ok) throw new Error(await response.text());
 					records = records.filter((x) => x.id != objectData.id);
 					te.message = 'Διαγράφτηκε!';
 					toastStore.trigger(te);
@@ -52,7 +46,13 @@
 	async function test() {}
 	const saveChanges = async () => {
 		try {
-			const updated = await pb.collection('feeds').update(objectData.id, objectData);
+			const response = await fetch(`/api/me/feeds/${objectData.id}`, {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(objectData)
+			});
+			if (!response.ok) throw new Error(await response.text());
+			const updated = await response.json();
 			objectData = updated;
 			te.message = 'Αποθηκεύτηκε επιτυχώς!';
 			toastStore.trigger(te);
@@ -89,9 +89,15 @@
 				</svg>
 			</button>
 		</div>
-<FeedDetails detailed={detailed} metrics={metrics} bind:objectData={objectData} />
+		<FeedDetails {detailed} {metrics} bind:objectData />
 	</div>
-	<button class="mt-3 koumpi" onclick={(e)=>{e.preventDefault(); saveChanges()}}>Αποθήκευση</button>
+	<button
+		class="mt-3 koumpi"
+		onclick={(e) => {
+			e.preventDefault();
+			saveChanges();
+		}}>Αποθήκευση</button
+	>
 </div>
 
 <style>

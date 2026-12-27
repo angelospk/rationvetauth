@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EpsilonFigure from '$lib/figures/EpsilonFigure.svelte';
+	let { visible = true } = $props();
 	// Sources behind the numbers on this page. DOIs checked on Crossref, 2026-12-12.
 	const refs = [
 		{
@@ -54,28 +55,28 @@
 	];
 </script>
 
-<section class="refs" aria-labelledby="refs-h">
-	<h2 id="refs-h">Πηγές &amp; μεθοδολογία</h2>
-	<p class="method">
-		Το μείγμα προκύπτει από γραμμικό πρόγραμμα: ελαχιστοποίηση του κόστους (ή του αποτυπώματος) υπό
-		τους περιορισμούς θρεπτικών συστατικών ανά kg μείγματος και τα όρια συμμετοχής κάθε τροφής. Η
-		καμπύλη κόστους–αποτυπώματος υπολογίζεται με τη μέθοδο ε-περιορισμού [3]: κάθε σημείο είναι το
-		φθηνότερο μείγμα με αποτύπωμα έως ένα όριο. Το αποτύπωμα αφορά την παραγωγή των τροφών («από το
-		λίκνο ως την πύλη»), όχι τις εκπομπές του ζώου.
-	</p>
-	<EpsilonFigure />
-	<ol>
-		{#each refs as r}
-			<li>
-				{#if r.what}<span class="what">{r.what}.</span>{/if}
-				{r.cite}
-				{#if r.doi}<a href="https://doi.org/{r.doi}" target="_blank" rel="noopener">doi:{r.doi}</a
-					>{/if}
-				{#if r.url}<a href={r.url} target="_blank" rel="noopener">{r.urlLabel}</a>{/if}
-			</li>
-		{/each}
-	</ol>
-</section>
+{#if visible}<section class="refs" aria-labelledby="refs-h">
+		<h2 id="refs-h">Πηγές &amp; μεθοδολογία</h2>
+		<p class="method">
+			Το μείγμα προκύπτει από γραμμικό πρόγραμμα: ελαχιστοποίηση του κόστους (ή του αποτυπώματος)
+			υπό τους περιορισμούς θρεπτικών συστατικών ανά kg μείγματος και τα όρια συμμετοχής κάθε
+			τροφής. Η καμπύλη κόστους–αποτυπώματος υπολογίζεται με τη μέθοδο ε-περιορισμού [3]: κάθε
+			σημείο είναι το φθηνότερο μείγμα με αποτύπωμα έως ένα όριο. Το αποτύπωμα αφορά την παραγωγή
+			των τροφών («από το λίκνο ως την πύλη»), όχι τις εκπομπές του ζώου.
+		</p>
+		<EpsilonFigure />
+		<ol>
+			{#each refs as r}
+				<li>
+					{#if r.what}<span class="what">{r.what}.</span>{/if}
+					{r.cite}
+					{#if r.doi}<a href="https://doi.org/{r.doi}" target="_blank" rel="noopener">doi:{r.doi}</a
+						>{/if}
+					{#if r.url}<a href={r.url} target="_blank" rel="noopener">{r.urlLabel}</a>{/if}
+				</li>
+			{/each}
+		</ol>
+	</section>{/if}
 
 <style>
 	.refs {

@@ -19,12 +19,30 @@ export const actions: Actions = {
 			typeof postalCode !== 'string' ||
 			name.length > 100 ||
 			phone.length > 30 ||
-			!/^[0-9]{5}$/.test(postalCode)
+			(postalCode !== '' && !/^\d{5}$/.test(postalCode.trim()))
 		) {
 			return fail(400, { message: 'Μη έγκυρα στοιχεία προφίλ' });
 		}
 		try {
-			await locals.pb.collection('users').update(locals.user.id, { name, phone, postalCode });
+			const cleanPostalCode = postalCode.trim();
+			try {
+				await locals.pb
+					.collection('users')
+					.update(locals.user.id, {
+						name: name.trim(),
+						phone: phone.trim(),
+						postalCode: cleanPostalCode
+					});
+			} catch {
+				// Some older PocketBase schemas stored the postal code as a number.
+				await locals.pb
+					.collection('users')
+					.update(locals.user.id, {
+						name: name.trim(),
+						phone: phone.trim(),
+						postalCode: cleanPostalCode ? Number(cleanPostalCode) : null
+					});
+			}
 			return { success: true };
 		} catch {
 			return fail(500, { message: 'Δεν ήταν δυνατή η αποθήκευση του προφίλ' });

@@ -82,6 +82,8 @@
 	let savedRequirementNames = $state<string[]>([]);
 	let selectedSavedRequirement = $state('');
 	let draftReady = $state(false);
+	let importInput = $state<HTMLInputElement>();
+	let showReferences = $state(true);
 
 	const nf = (n: number, d = 2) =>
 		n.toLocaleString('el-GR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -189,6 +191,139 @@
 		});
 		query = '';
 	}
+	function feedDetails(f: Feed) {
+		return ['DryMatter', 'CrudeProtein', 'Fat', 'CrudeFiber', 'Ash', 'Calcium', 'Phosphorus']
+			.map((key) => `${label(key)}: ${f[key as keyof Feed] ?? '—'} ${units(key)}`)
+			.join(' · ');
+	}
+	let recommendedFeeds = $derived.by(() => {
+		const needs = reqRows.filter((r) => r.type !== 'any');
+		const taken = new Set(rows.map((r) => r.feed.id || r.feed.Title));
+		if (!needs.length) return [] as Feed[];
+		return [...appState.feeds, ...appState.userFeeds]
+			.filter((f) => !taken.has(f.id || f.Title))
+			.map((f) => ({
+				feed: f,
+				score: needs.reduce((sum, req) => {
+					const value = Number(f[req.Title as keyof Feed]);
+					return sum + (Number.isFinite(value) && value > 0 ? 1 : 0);
+				}, 0)
+			}))
+			.filter((x) => x.score > 0)
+			.sort((a, b) => b.score - a.score)
+			.slice(0, 4)
+			.map((x) => x.feed);
+	});
+	function exportFeeds() {
+		const fields = [
+			'Title',
+			'DryMatter',
+			'CrudeProtein',
+			'Fat',
+			'CrudeFiber',
+			'Ash',
+			'Calcium',
+			'Phosphorus',
+			'price'
+		];
+		const csv = [
+			fields.join(','),
+			...appState.userFeeds.map((f) =>
+				fields.map((k) => JSON.stringify(f[k as keyof Feed] ?? '')).join(',')
+			)
+		].join('\n');
+		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = 'rationvet-feeds.csv';
+		a.click();
+		URL.revokeObjectURL(a.href);
+	}
+	async function importFeeds(file: File) {
+		const text = await file.text();
+		const lines = text.split(/\r?\n/).filter(Boolean);
+		if (lines.length < 2) {
+			message = 'Το CSV δεν έχει γραμμές τροφών.';
+			return;
+		}
+		const parseCsvLine = (line: string) => {
+			const values: string[] = [];
+			let value = '';
+			let quoted = false;
+			for (let i = 0; i < line.length; i++) {
+				const char = line[i];
+				if (char === '"' && quoted && line[i + 1] === '"') {
+					value += '"';
+					i++;
+					continue;
+				}
+				if (char === '"') {
+					quoted = !quoted;
+					continue;
+				}
+				if (char === ',' && !quoted) {
+					values.push(value);
+					value = '';
+					continue;
+				}
+				value += char;
+			}
+			values.push(value);
+			return values;
+		};
+		const fields = parseCsvLine(lines[0]).map((x) => x.trim());
+		let added = 0;
+		for (const line of lines.slice(1)) {
+			const values = parseCsvLine(line).slice(0, fields.length);
+			const next: Record<string, any> = { user: authState.user?.id };
+			fields.forEach((field, i) => {
+				next[field] = field === 'Title' ? values[i] : (parseNum(values[i]) ?? 0);
+			});
+			if (next.Title) {
+				try {
+					const saved = await pb.collection('feeds').create(next);
+					appState.userFeeds = [saved as Feed, ...appState.userFeeds];
+					added++;
+				} catch {
+					/* report after the batch */
+				}
+			}
+		}
+		message = added ? `Εισήχθησαν ${added} τροφές.` : 'Δεν εισήχθη καμία τροφή.';
+	}
+	function draftForManual() {
+		const W = parseNum(batch) ?? 100;
+		const amount = W / Math.max(rows.length, 1);
+		return {
+			rationName: rationName || 'Πρόχειρο σιτηρέσιο',
+			producerName,
+			date,
+			totalWeight: W,
+			tableState: {
+				ratios: false,
+				extraCols: reqRows.map((r) => r.Title),
+				selfeeds: rows.map((r) => ({
+					...(r.user ? { id: r.feed.id, public: false } : { Title: r.feed.Title, public: true }),
+					weight:
+						optimal && solvedRows.find((s) => s.key === r.key)
+							? optimal.amounts[solvedRows.findIndex((s) => s.key === r.key)]
+							: amount,
+					price: parseNum(r.price) ?? 0,
+					footprint: parseNum(r.fp)
+				}))
+			}
+		};
+	}
+	function handoffDraft() {
+		try {
+			sessionStorage.setItem(
+				'rv.handoff',
+				JSON.stringify(optimal && !stale ? savedState() : draftForManual())
+			);
+		} catch {
+			message = 'Δεν μπόρεσε να κρατηθεί το πρόχειρο.';
+		}
+	}
 
 	// ---- solve -------------------------------------------------------------
 	let paretoBaseKey = $derived(
@@ -259,6 +394,39 @@
 			/* ignore an old or broken draft */
 		}
 		draftReady = true;
+	}
+	function restoreManualHandoff() {
+		try {
+			const raw = sessionStorage.getItem('rv.handoff');
+			if (!raw) return;
+			const handoff = JSON.parse(raw);
+			if (!handoff?.tableState?.selfeeds) return;
+			const next: Row[] = [];
+			for (const item of handoff.tableState.selfeeds) {
+				const feed = item.id
+					? [...appState.userFeeds, ...appState.feeds].find((f) => f.id === item.id)
+					: appState.feeds.find((f) => f.Title === item.Title);
+				if (!feed) continue;
+				next.push({
+					key: keyOf(feed, Boolean(item.id && appState.userFeeds.some((f) => f.id === item.id))),
+					feed,
+					user: Boolean(item.id && appState.userFeeds.some((f) => f.id === item.id)),
+					price: String(item.price ?? feed.price ?? ''),
+					low: '',
+					high: '',
+					fp: String(item.footprint ?? footprintOf(feed.Title)?.value ?? '')
+				});
+			}
+			if (next.length) {
+				rows = next;
+				batch = String(handoff.totalWeight || batch);
+				rationName = handoff.rationName ?? rationName;
+				producerName = handoff.producerName ?? producerName;
+			}
+			sessionStorage.removeItem('rv.handoff');
+		} catch {
+			/* ignore malformed handoff */
+		}
 	}
 	function saveRequirements() {
 		const name = window.prompt('Όνομα για αυτές τις απαιτήσεις');
@@ -456,14 +624,7 @@
 
 	/** Hand the solved mix to the manual table (read once by /newration). */
 	function continueManually() {
-		if (!optimal || stale) return;
-		try {
-			sessionStorage.setItem('rv.handoff', JSON.stringify(savedState()));
-		} catch {
-			message =
-				'Ο φυλλομετρητής δεν επιτρέπει τη μεταφορά. Αποθήκευσε το σιτηρέσιο και άνοιξέ το από «Σιτηρέσια μου».';
-			return;
-		}
+		handoffDraft();
 		goto('/newration');
 	}
 
@@ -488,6 +649,7 @@
 
 	onMount(() => {
 		restoreAutoDraft();
+		restoreManualHandoff();
 		try {
 			savedRequirementNames = Object.keys(
 				JSON.parse(localStorage.getItem('rv.requirement-presets') || '{}')
@@ -516,10 +678,14 @@
 <svelte:head><title>Νέο σιτηρέσιο · Σιτηρέσια</title></svelte:head>
 
 <div class="ws">
+	<div class="print-head" aria-hidden="true">
+		<h1>{rationName || 'Σιτηρέσιο'}</h1>
+		<p>{producerName || 'Χωρίς παραγωγό'} · {date} · {batch} kg</p>
+	</div>
 	<div class="title">
 		<div class="tleft">
 			<h1>Νέο σιτηρέσιο</h1>
-			<ModeSwitch current="auto" />
+			<ModeSwitch current="auto" onbeforechange={handoffDraft} />
 		</div>
 		<div class="tright">
 			{#if selection}<span class="muted">{selection}</span>{/if}
@@ -591,6 +757,18 @@
 
 			{#if tab === 'feeds'}
 				<div role="tabpanel" class="panel">
+					<div class="feed-tools">
+						<strong>Εργαλεία τροφών</strong>
+						<button class="ghostbtn" onclick={exportFeeds}>Εξαγωγή CSV</button>
+						<button class="ghostbtn" onclick={() => importInput?.click()}>Εισαγωγή CSV</button>
+						<input
+							bind:this={importInput}
+							class="hidden"
+							type="file"
+							accept=".csv,text/csv"
+							onchange={(e) => e.currentTarget.files?.[0] && importFeeds(e.currentTarget.files[0])}
+						/>
+					</div>
 					<input
 						class="search"
 						type="search"
@@ -629,6 +807,13 @@
 									<div class="fname">
 										<i class="sw" style="background:{MIX_COLORS[i % MIX_COLORS.length]}"></i>{r.feed
 											.Title}
+										<details class="feed-detail">
+											<summary aria-label="Λεπτομέρειες {r.feed.Title}"
+												><svg viewBox="0 0 24 24" aria-hidden="true"
+													><circle cx="11" cy="11" r="6.5" /><path d="m16 16 5 5" /></svg
+												></summary
+											><small>{feedDetails(r.feed)}</small>
+										</details>
 									</div>
 									<label
 										><span>€/kg</span><input
@@ -751,6 +936,19 @@
 							το αλλάξεις.</small
 						>
 					</div>
+					{#if recommendedFeeds.length}
+						<div class="recommendations" aria-label="Προτεινόμενες τροφές">
+							<strong>Προτεινόμενες τροφές για τις απαιτήσεις σου</strong><small
+								>Βασίζονται στα διαθέσιμα θρεπτικά στοιχεία. Έλεγξε πάντα την ανάλυση.</small
+							>
+							<div>
+								{#each recommendedFeeds as f}<button
+										class="recommend"
+										onclick={() => addFeed(f, Boolean(f.user))}>{f.Title}<span>＋</span></button
+									>{/each}
+							</div>
+						</div>
+					{/if}
 				</div>
 			{:else}
 				<div role="tabpanel" class="panel">
@@ -999,7 +1197,12 @@
 		</section>
 	</div>
 
-	<References />
+	<div class="reference-control print:hidden">
+		<label
+			><input type="checkbox" bind:checked={showReferences} /> Εμφάνιση πηγών και μεθοδολογίας</label
+		>
+	</div>
+	<References visible={showReferences} />
 
 	<div class="dock">
 		{#if message}<div class="notice" role="status">{message}</div>{/if}
@@ -1029,6 +1232,14 @@
 		color: var(--ink);
 		font: 16px/1.45 var(--sans);
 		font-variant-numeric: tabular-nums;
+	}
+	.print-head {
+		display: none;
+	}
+	.reference-control {
+		margin: 16px 0 0;
+		color: var(--muted);
+		font-size: 13px;
 	}
 	h1,
 	h2 {
@@ -1567,6 +1778,83 @@
 		gap: 10px;
 		background: color-mix(in srgb, var(--card-2) 70%, transparent);
 	}
+	.feed-tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		align-items: center;
+		padding: 10px 12px;
+		border: 1px solid var(--line);
+		background: var(--card-2);
+	}
+	.feed-tools strong {
+		margin-right: auto;
+		font-size: 13px;
+	}
+	.feed-tools .ghostbtn {
+		min-height: 34px;
+		padding: 5px 10px;
+	}
+	.feed-detail {
+		display: inline-block;
+		margin-left: 6px;
+		vertical-align: middle;
+		position: relative;
+	}
+	.feed-detail summary {
+		list-style: none;
+		cursor: pointer;
+		color: var(--blue);
+	}
+	.feed-detail summary::-webkit-details-marker {
+		display: none;
+	}
+	.feed-detail svg {
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+	}
+	.feed-detail small {
+		display: block;
+		position: absolute;
+		z-index: 2;
+		left: 0;
+		top: 22px;
+		width: 260px;
+		padding: 9px;
+		border: 1px solid var(--line);
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+	}
+	.recommendations {
+		border: 1px solid var(--line);
+		padding: 12px;
+		display: grid;
+		gap: 8px;
+		background: var(--card-2);
+	}
+	.recommendations small {
+		color: var(--muted);
+	}
+	.recommendations > div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 7px;
+	}
+	.recommend {
+		min-height: 36px;
+		border: 1px solid var(--line);
+		padding: 5px 9px;
+		color: var(--ink);
+		background: var(--surface);
+	}
+	.recommend span {
+		color: var(--accent);
+		margin-left: 5px;
+	}
 	.suggestion-head {
 		display: flex;
 		justify-content: space-between;
@@ -1622,6 +1910,24 @@
 	}
 
 	@media print {
+		.print-head {
+			display: block;
+			border-bottom: 1px solid #999;
+			padding: 0 0 10px;
+			margin-bottom: 16px;
+		}
+		.print-head h1 {
+			font-size: 24px;
+			margin: 0;
+			color: #111;
+		}
+		.print-head p {
+			margin: 4px 0 0;
+			color: #444;
+		}
+		.reference-control {
+			display: none !important;
+		}
 		.inputs,
 		.dock,
 		.actions,

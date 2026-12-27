@@ -25,6 +25,10 @@
 				'rv.manual-draft',
 				JSON.stringify({ currentState, rationName, producerName, currentDate })
 			);
+			sessionStorage.setItem(
+				'rv.handoff',
+				JSON.stringify({ ...currentState, rationName, producerName, date: currentDate })
+			);
 		} catch {
 			/* ignore */
 		}

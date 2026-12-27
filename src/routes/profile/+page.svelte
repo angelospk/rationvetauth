@@ -22,6 +22,7 @@
 	});
 
 	let toast = getToastStore();
+	let postalError = $state('');
 </script>
 
 <p class="text-3xl lg:text-5xl heading mb-6">Το προφίλ μου</p>
@@ -63,26 +64,44 @@
 			<label for="postalCode">Ταχ. Κώδικας:</label>
 			<input
 				type="text"
-				pattern="[0-9]{5}"
-				style="width: 4rem"
+				inputmode="numeric"
+				maxlength="5"
+				aria-describedby="postal-help"
+				oninput={() => {
+					formd.postalCode = formd.postalCode.replace(/\D/g, '').slice(0, 5);
+					postalError =
+						formd.postalCode && formd.postalCode.length !== 5
+							? 'Ο ταχυδρομικός κώδικας έχει 5 ψηφία.'
+							: '';
+				}}
+				style="width: 6rem"
 				id="postalCode"
 				name="postalCode"
 				bind:value={formd.postalCode}
 			/>
+			<small id="postal-help"
+				>5 ψηφία, π.χ. 115 27 γράφεται 11527. Άφησέ το κενό αν δεν θέλεις αλλαγή.</small
+			>
+			{#if postalError}<small class="field-error">{postalError}</small>{/if}
 			<br />
 			<button class="justify-center my-3 koumpi" type="submit">Αποθήκευση</button>
 		</form>
 	{/if}
 </div>
-<a
-	href="/profile/changepass"
-	class="btn my-6 bg-gradient-to-br variant-gradient-tertiary-primary"
->
+<a href="/profile/changepass" class="btn my-6 bg-gradient-to-br variant-gradient-tertiary-primary">
 	<p>Αλλαγή κωδικού</p>
 </a>
 
 <style lang="postcss">
 	input {
 		@apply bg-transparent border-b-2 border-gray-500 outline-none focus:outline-none;
+	}
+	small {
+		display: block;
+		color: var(--muted);
+		margin-top: 5px;
+	}
+	.field-error {
+		color: var(--red);
 	}
 </style>

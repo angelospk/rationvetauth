@@ -36,6 +36,11 @@
 		max-width: 100%;
 		text-align: left;
 	}
+	@media print {
+		.modes {
+			display: none !important;
+		}
+	}
 	a {
 		display: grid;
 		gap: 1px;
