@@ -9,6 +9,7 @@
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	import RationInfo from '$lib/RationInfo.svelte';
 	import LoadingCircles from '$lib/Loading Circles.svelte';
+	import RationResult from '$lib/ration/RationResult.svelte';
 	let { data } = $props();
 	let ration = $derived(data.ration as State);
 	const print = () => {
@@ -24,6 +25,7 @@
 			currentDate={ration?.date}
 		/>
 	</div>
+	<RationResult {ration} />
 	<div>
 		<FeedsTable
 			{ration}

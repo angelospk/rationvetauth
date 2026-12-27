@@ -2,8 +2,8 @@
 	// Two ways to build the same ration; this switch sits at the top of both pages.
 	let { current }: { current: 'auto' | 'manual' } = $props();
 	const modes = [
-		{ id: 'auto', href: '/newration/linear', title: 'Αυτόματα', note: 'βρίσκει το φθηνότερο μείγμα' },
-		{ id: 'manual', href: '/newration', title: 'Χειροκίνητα', note: 'βάζεις εσύ τα κιλά' }
+		{ id: 'auto', href: '/newration/linear', title: 'Υπολογισμός', note: 'βρίσκει το φθηνότερο μείγμα' },
+		{ id: 'manual', href: '/newration', title: 'Χειροκίνητη σύνθεση', note: 'βάζεις εσύ τα κιλά' }
 	] as const;
 </script>
 

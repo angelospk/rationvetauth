@@ -11,14 +11,15 @@ test.describe('consistent public UI', () => {
   await expect(page.locator('#how-it-works')).toBeVisible();
   await expect(page.getByAltText(/Διάγραμμα της ροής/)).toBeVisible();
   await expect(page.getByText('Το μέγιστο αποτύπωμα είναι πραγματικός περιορισμός.')).toBeVisible();
+  await expect(page.locator('video[aria-label="Πώς λειτουργεί το RationVet"]')).toBeVisible();
  });
  test('automatic and manual workspaces use the same mode navigation', async ({ page }) => {
   for (const route of ['/newration/linear', '/newration']) {
    await page.goto(route);
    const modes = page.getByRole('navigation', { name: 'Τρόπος σύνθεσης' });
    await expect(modes).toBeVisible();
-   await expect(modes.getByRole('link', { name: /Αυτόματα/ })).toBeVisible();
-   await expect(modes.getByRole('link', { name: /Χειροκίνητα/ })).toBeVisible();
+   await expect(modes.getByRole('link', { name: /Υπολογισμός/ })).toBeVisible();
+   await expect(modes.getByRole('link', { name: /Χειροκίνητη σύνθεση/ })).toBeVisible();
   }
  });
  test('manual table explains its add controls', async ({ page }) => {

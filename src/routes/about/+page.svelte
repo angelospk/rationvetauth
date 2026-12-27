@@ -21,6 +21,19 @@
 <section id="how-it-works" class="built" aria-labelledby="built-h">
 	<h2 id="built-h">Πώς είναι φτιαγμένη η εφαρμογή</h2>
 	<Architecture />
+	<div class="video-wrap">
+		<div>
+			<p class="eyebrow">Σύντομη ξενάγηση</p>
+			<h3>Πώς φτιάχνεις ένα σιτηρέσιο</h3>
+			<p>Δες τα βασικά βήματα σε 20 δευτερόλεπτα. Το βίντεο έχει ελληνικούς υπότιτλους και δεν ξεκινά μόνο του.</p>
+		</div>
+		<video controls preload="none" poster="/figures/ration-context.svg" aria-label="Πώς λειτουργεί το RationVet">
+			<source src="/video/how-rationvet-works.mp4" type="video/mp4" />
+			<track kind="captions" srclang="el" label="Ελληνικά" src="/video/how-rationvet-works.vtt" default />
+			Το πρόγραμμα περιήγησης δεν υποστηρίζει βίντεο. <a href="/video/how-rationvet-works.txt">Διάβασε το κείμενο.</a>
+		</video>
+		<details><summary>Κείμενο βίντεο</summary><p>Διάλεξε ζώο και τροφές. Υπολόγισε το μείγμα. Έλεγξε κόστος, αποτύπωμα και απαιτήσεις. Αποθήκευσε όταν είσαι έτοιμος.</p></details>
+	</div>
 	<div class="method-grid">
 		<div><b>1. Επιλογή δεδομένων</b><p>Διαλέγεις ζώο, στάδιο, τροφές, τιμές και θρεπτικές απαιτήσεις.</p></div>
 		<div><b>2. Γραμμικό μοντέλο</b><p>Ο solver βρίσκει ποσότητες που καλύπτουν τις απαιτήσεις και το συνολικό βάρος.</p></div>
@@ -43,4 +56,5 @@
 		margin-bottom: 16px;
 	}
 	.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}.method-grid>div{border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--surface)}.method-grid b{font-size:15px}.method-grid p{color:var(--muted);font-size:14px;margin-top:8px}@media(max-width:760px){.method-grid{grid-template-columns:1fr 1fr}}@media(max-width:480px){.method-grid{grid-template-columns:1fr}}
+	.video-wrap{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:20px;align-items:start;margin:28px 0;padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}.video-wrap h3{margin:0;font:650 21px/1.2 var(--sans);color:var(--ink)}.video-wrap p{color:var(--muted);font-size:14px}.video-wrap .eyebrow{text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--accent);font-weight:700;margin:0 0 6px}.video-wrap video{width:100%;border-radius:10px;background:#0b1220;aspect-ratio:16/9}.video-wrap details{grid-column:1/-1;color:var(--muted);font-size:14px}.video-wrap summary{cursor:pointer;color:var(--ink);font-weight:650}@media(max-width:760px){.video-wrap{grid-template-columns:1fr}}
 </style>

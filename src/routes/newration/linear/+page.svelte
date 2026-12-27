@@ -22,6 +22,7 @@
 	import MixDisc, { MIX_COLORS } from '$lib/ration/MixDisc.svelte';
 	import References from '$lib/ration/References.svelte';
 	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
+	import RationResult from '$lib/ration/RationResult.svelte';
 	import { goto } from '$app/navigation';
 
 	let { data } = $props();
@@ -683,6 +684,9 @@
 					<button class="ghostbtn" onclick={continueManually} disabled={stale}>Συνέχισε χειροκίνητα</button>
 					<button class="link" onclick={() => window.print()} disabled={stale}>Εκτύπωση</button>
 				</div>
+				{#if optimal && !stale}
+					<RationResult ration={savedState() as any} />
+				{/if}
 			{/if}
 			<small class="muted disclaimer">Υπολογιστική εκτίμηση με γραμμικό προγραμματισμό. Δεν υποκαθιστά τη γνώμη κτηνιάτρου ή διατροφολόγου.</small>
 		</section>

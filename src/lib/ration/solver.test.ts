@@ -373,3 +373,42 @@ describe('review round 1 regressions', () => {
 		}
 	});
 });
+
+describe('solveRation: boundary contracts', () => {
+	it('rejects a non-positive or non-finite batch size before calling GLPK', async () => {
+		for (const totalWeight of [0, -10, Number.NaN, Number.POSITIVE_INFINITY]) {
+			const r = await solveRation(glpk, {
+				feeds: [A(), B()],
+				requirements: [cp('>', 150)],
+				totalWeight
+			});
+			expect(r.status).toBe('invalid');
+			if (r.status === 'invalid') expect(r.reasons.join(' ')).toContain('μέγεθος παρτίδας');
+		}
+	});
+
+	it('uses an indexed feed bound when feed titles are duplicated', async () => {
+		const feeds = [
+			{ ...A(), Title: 'ίδιο' },
+			{ ...B(), Title: 'ίδιο' }
+		];
+		const r = await solveRation(glpk, {
+			feeds,
+			requirements: [cp('>', 150)],
+			feedBounds: [{ Title: 'ίδιο', index: 1, has: true, low: 0, high: 0 }]
+		});
+		expect(r.status).toBe('infeasible');
+	});
+
+	it('returns one Pareto point when cost and footprint objectives are identical', async () => {
+		const feeds = [
+			{ Title: 'A', CrudeProtein: 100, price: 0.4, footprint: 0.4 },
+			{ Title: 'B', CrudeProtein: 300, price: 0.2, footprint: 0.2 }
+		];
+		const r = await paretoFront(glpk, { feeds, requirements: [cp('>', 150)] }, 4);
+		expect(r.status).toBe('optimal');
+		if (r.status !== 'optimal') return;
+		expect(r.points).toHaveLength(1);
+		expect(r.points[0].footprint).toBeCloseTo(r.points[0].costPerKg, 6);
+	});
+});

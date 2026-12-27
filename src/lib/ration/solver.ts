@@ -222,7 +222,7 @@ export async function solveRation(glpk: any, input: SolveInput): Promise<SolveRe
 	const objective = input.objective ?? 'cost';
 	const needFootprint = objective === 'footprint' || isNum(input.footprintCap);
 	const invalid = validate(input, needFootprint);
-	if (!(W > 0)) invalid.push('Το μέγεθος παρτίδας πρέπει να είναι πάνω από 0 kg.');
+	if (!isNum(W) || W <= 0) invalid.push('Το μέγεθος παρτίδας πρέπει να είναι πάνω από 0 kg.');
 	if (invalid.length) return { status: 'invalid', reasons: invalid };
 
 	const warnings: string[] = [];
