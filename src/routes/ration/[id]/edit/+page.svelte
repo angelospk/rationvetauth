@@ -13,7 +13,6 @@
 	import { goto } from '$app/navigation';
 	import LoadingCircles from '$lib/Loading Circles.svelte';
 	import EditableTable from '$lib/EditableTable.svelte';
-	import { RecordService } from 'pocketbase';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'This message will auto-hide after 3 seconds.',
