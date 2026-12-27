@@ -100,7 +100,7 @@ export function reverseTransformObject(inputObj: AnimalReqs): object {
 * @returns {string} - fixed number
 */
 export function formatNumber(number: number | undefined | null) {
-  if (number === undefined || number === null) return '';
+  if (number === undefined || number === null || !Number.isFinite(number)) return '';
   return Number.isInteger(number) ? number.toString() : number.toFixed(2);
 }
 

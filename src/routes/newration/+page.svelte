@@ -60,11 +60,11 @@
 	</div>
 	<form id="FeedRationForm" onsubmit={(e) => e.preventDefault()}>
 		<div class="step print:hidden">
-			<h2>Βήμα 1: Γενικές Πληροφορίες</h2>
+			<h2>Στοιχεία σιτηρεσίου</h2>
 		</div>
 
 		<div class="info">
-			Συμπληρώστε μόνο αν έχετε σκοπό να αποθηκεύσετε ή να αποστείλετε το σιτηρέσιο.
+			Τα στοιχεία αυτά εμφανίζονται στην αποθήκευση και στην εκτύπωση.
 		</div>
 		<RationInfo bind:rationName bind:producerName bind:currentDate editable={true} />
 		<!-- <GeneralInfo bind:rationName={rationName} bind:producerName={producerName} bind:currentDate /> -->
@@ -72,11 +72,11 @@
 		<hr />
 
 		<div class="step print:hidden">
-			<h2>Βήμα 2: Εισαγωγή Τροφών</h2>
+			<h2>Τροφές και ποσότητες</h2>
 		</div>
 		<div class="hidden print:block text-center text-lg my-3">Πίνακας Σιτηρεσίου</div>
 		<div class="info">
-			Σημείωση: Προσθέστε τροφές πατώντας στο "Δημόσιες Τροφές".<br />
+			Πρόσθεσε δημόσιες ή δικές σου τροφές και συμπλήρωσε κιλά ή ποσοστά.<br />
 		</div>
 
 		{#if !loadedTable}
@@ -85,7 +85,7 @@
 			<EditableTable stage2Read={record} bind:rationName bind:producerName bind:currentState />
 		{/if}
 		<div class="step print:hidden">
-			<h2>Βήμα 3: Αποθήκευση / Διαμοιρασμός</h2>
+			<h2>Αποθήκευση και διαμοιρασμός</h2>
 		</div>
 		<div class="info">
 			Επιλέξτε μια ή και περισσότερες από τις παρακάτω επιλογές.<br />

@@ -3,41 +3,20 @@
 	import type { State, TableState } from '$lib/stores/types';
 	import FeedsTable from '$lib/FeedsTable.svelte';
 	import TablePlaceHolder from '$lib/TablePlaceHolder.svelte';
-	import { page } from '$app/stores';
-	import { onMount } from 'svelte';
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { authState } from '$lib/pocketbase.svelte';
 
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	import RationInfo from '$lib/RationInfo.svelte';
 	import LoadingCircles from '$lib/Loading Circles.svelte';
-	const toastStore = getToastStore();
-	let te: ToastSettings = {
-		message: 'This message will auto-hide after 3 seconds.',
-		timeout: 3000
-	};
-	let ration = $state<State>();
-	let err = $state(false);
-
-	onMount(async () => {
-		try {
-			ration = await pb.collection('rations').getOne($page.params.id || "");
-		} catch (error) {
-			te.message = 'Απέτυχε η φόρτωση του σιτηρεσίου!';
-			te.background = 'bg-red-600';
-			toastStore.trigger(te);
-			console.log(error);
-			err = true;
-		}
-	});
+	let { data } = $props();
+	let ration = $derived(data.ration as State);
 	const print = () => {
 		window.print();
 	};
 </script>
 
-{#if err}
-	<h1 class="card p-4 bg-error-500">Ουψ! Το σιτηρέσιο δεν μπορεί να φορτωθεί!</h1>
-{:else if appState.loadedTables && ration}
+{#if appState.loadedTables && ration}
 	<div>
 		<RationInfo
 			producerName={ration?.producerName}

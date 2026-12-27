@@ -9,7 +9,7 @@
 <div class="home">
 	<section class="hero">
 		<div class="copy">
-			<p class="eyebrow">Κτηνιατρική Σχολή ΑΠΘ</p>
+			<p class="eyebrow"><img src="https://www.auth.gr/wp-content/uploads/cropped-LogoAUTHblack300ppi.jpg" alt="" width="28" height="28" /> Κτηνιατρική Σχολή ΑΠΘ</p>
 			<h1>Το φθηνότερο σιτηρέσιο που καλύπτει τις ανάγκες του ζώου.</h1>
 			<p class="lead">
 				Διάλεξε ζώο και τροφές, βάλε τιμές. Η εφαρμογή υπολογίζει το μείγμα με το ελάχιστο κόστος και
@@ -17,7 +17,8 @@
 			</p>
 			<div class="cta">
 				<a class="primary" href="/newration/linear">Νέο σιτηρέσιο</a>
-				<a class="secondary" href="#steps">Πώς δουλεύει</a>
+			<a class="secondary" href="#steps">Πώς δουλεύει</a>
+			<a class="secondary" href="/about#how-it-works">Αναλυτικά η μέθοδος</a>
 			</div>
 		</div>
 		<div class="art">
@@ -78,11 +79,15 @@
 		color: var(--muted);
 	}
 	.eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 		font-size: 13px;
 		font-weight: 600;
 		letter-spacing: 0.06em;
 		margin-bottom: 14px;
 	}
+	.eyebrow img { border-radius: 50%; object-fit: cover; }
 	.lead {
 		font-size: 18px;
 		max-width: 46ch;

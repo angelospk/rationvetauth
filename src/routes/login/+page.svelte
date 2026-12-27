@@ -4,7 +4,7 @@
 </script>
 
 {#if authState.user}
-	<p>Είσαι ήδη εγγεγραμμένος!</p>
+	<p>Είσαι ήδη συνδεδεμένος.</p>
 	<a
 		href="/"
 		class="my-3 btn btn-lg w-full variant-ghost-surface hover:underline hover:variant-filled-primary"

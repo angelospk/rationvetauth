@@ -4,7 +4,6 @@
 	import FeedsTable from '$lib/FeedsTable.svelte';
 	import TablePlaceHolder from '$lib/TablePlaceHolder.svelte';
 	import { page } from '$app/stores';
-	import { onMount } from 'svelte';
 	import { authState, pb } from '$lib/pocketbase.svelte';
 
 	import { AccordionItem, getToastStore, Accordion, clipboard } from '@skeletonlabs/skeleton';
@@ -33,20 +32,13 @@
 	);
 	const shareUrl = $derived(`${$page.url.origin}/ration/${$page.params.id || ''}`);
 
-	onMount(async () => {
-		try {
-			let fetchedRation = await pb.collection('rations').getOne($page.params.id || "");
-			console.log(fetchedRation);
-			producerName = fetchedRation.producerName;
-			ration_user_id = fetchedRation.user || '';
-			rationName = fetchedRation.rationName;
-			ration = fetchedRation as unknown as State;
-		} catch (error) {
-			te.message = 'Απέτυχε η φόρτωση του σιτηρεσίου!';
-			te.background = 'bg-red-600';
-			toastStore.trigger(te);
-			console.log(error);
-			err = true;
+	$effect(() => {
+		const loaded = data?.ration as State | undefined;
+		if (loaded) {
+			ration = loaded;
+			producerName = loaded.producerName;
+			ration_user_id = loaded.user || '';
+			rationName = loaded.rationName;
 		}
 	});
 

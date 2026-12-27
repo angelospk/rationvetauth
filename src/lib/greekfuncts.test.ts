@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { transformObject, reverseTransformObject } from './greekfuncts';
+import { transformObject, reverseTransformObject, formatNumber } from './greekfuncts';
+
+describe('formatNumber', () => {
+	it('does not render non-finite table values as NaN', () => {
+		expect(formatNumber(Number.NaN)).toBe('');
+		expect(formatNumber(Infinity)).toBe('');
+	});
+});
 
 describe('transformObject', () => {
 	it('a plain number in a requirement template is a minimum (">"), not an exact "="', () => {

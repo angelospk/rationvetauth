@@ -310,6 +310,7 @@
 		animal === 'custom' ? 'Δικές μου απαιτήσεις' : stage ? `${category.split(' / ')[0]} · ${stage}` : ''
 	);
 	let passed = $derived(optimal ? optimal.checks.filter((c) => c.ok).length : 0);
+	let capValue = $derived(parseNum(capText));
 	let cheapest = $derived(pareto[0]);
 	let greenest = $derived(pareto[pareto.length - 1]);
 	let trade = $derived.by(() => {
@@ -522,6 +523,8 @@
 						{/if}
 						{#if missingFp.length > 0}
 							<small>Λείπει αποτύπωμα για: {missingFp.join(', ')}. Γράψ' το στη στήλη CO₂-eq για να μετρηθεί.</small>
+						{:else}
+							<small class="caphelp">Το όριο εφαρμόζεται στο σταθμισμένο αποτύπωμα του τελικού μείγματος.</small>
 						{/if}
 						<small class="foot">¹ kg CO₂-eq ανά kg τροφής, από INRAE-CIRAD-AFZ Feed Tables / ECOALIM [2]. Μπορείς να το αλλάξεις.</small>
 					</div>
@@ -609,6 +612,7 @@
 						<small>Αποτύπωμα</small>
 						<strong>{optimal.footprint === null ? '—' : nf(optimal.footprint, 3)}</strong>
 						<small>{optimal.footprint === null ? 'λείπουν τιμές' : 'kg CO₂-eq/kg'}</small>
+						{#if capValue !== null && optimal.footprint !== null}<small class="capresult">Όριο {nf(capValue, 3)} · {optimal.footprint <= capValue ? 'εντός ορίου ✓' : 'εκτός ορίου ✗'}</small>{/if}
 					</div>
 				</div>
 
@@ -1019,6 +1023,7 @@
 	.bad {
 		color: var(--red);
 	}
+	.capresult{color:var(--blue)}.caphelp{max-width:62ch}
 
 	.stats {
 		display: flex;

@@ -18,9 +18,15 @@
   Έτσι, με την βοήθεια μελών του εργαστηρίου διατροφής της κτηνιατρικής ΑΠΘ (Γιάννης και Στέλλα) αλλά και την αμέριστη βοήθεια του αναπληρωτή καθηγητή κ. Γιάννενα Ηλία προχωρήσαμε στην δημιουργία διαδικτυακής σελίδας για την διαμόρφωση των ζωοτροφών και δημιουργία σιτηρεσίων έτσι ώστε να έχουμε μεγιστοποίηση της απόδοσης των ζώων αλλά και ελαχιστοποίηση του κόστους.
   </p>
 
-<section class="built" aria-labelledby="built-h">
+<section id="how-it-works" class="built" aria-labelledby="built-h">
 	<h2 id="built-h">Πώς είναι φτιαγμένη η εφαρμογή</h2>
 	<Architecture />
+	<div class="method-grid">
+		<div><b>1. Επιλογή δεδομένων</b><p>Διαλέγεις ζώο, στάδιο, τροφές, τιμές και θρεπτικές απαιτήσεις.</p></div>
+		<div><b>2. Γραμμικό μοντέλο</b><p>Ο solver βρίσκει ποσότητες που καλύπτουν τις απαιτήσεις και το συνολικό βάρος.</p></div>
+		<div><b>3. Έλεγχος λύσης</b><p>Βλέπεις κάθε απαίτηση, το κόστος ανά kg και το αποτύπωμα ανά kg μείγματος.</p></div>
+		<div><b>4. Απόφαση</b><p>Συγκρίνεις το φθηνότερο μείγμα με λύσεις χαμηλότερου αποτυπώματος.</p></div>
+	</div>
 </section>
 
 <style>
@@ -36,4 +42,5 @@
 		color: var(--ink);
 		margin-bottom: 16px;
 	}
+	.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}.method-grid>div{border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--surface)}.method-grid b{font-size:15px}.method-grid p{color:var(--muted);font-size:14px;margin-top:8px}@media(max-width:760px){.method-grid{grid-template-columns:1fr 1fr}}@media(max-width:480px){.method-grid{grid-template-columns:1fr}}
 </style>

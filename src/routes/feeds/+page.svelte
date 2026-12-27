@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { authState, pb, loadUserData } from '$lib/pocketbase.svelte';
 	import {
 		Accordion,
 		AccordionItem,
@@ -13,6 +13,7 @@
 	import type { Feed } from '$lib/stores/types';
 	import FeedDetails from '$lib/FeedDetails.svelte';
 	const modalStore = getModalStore();
+	let loaded = $state(false);
 	const modal: ModalSettings = {
 		type: 'component',
 		body: 'Επέλεξε από τη λίστα τροφή για να φορτωθεί ως πρότυπο!',
@@ -23,17 +24,7 @@
 		},
 		buttonTextCancel: 'Ακύρωση'
 	};
-	onMount(async () => {
-		
-		if (appState.userFeeds.length == 0) {
-			const r: any =
-				(await pb.collection('feeds').getFullList({
-					sort: '-created'
-				})) || [];
-			console.log(r);
-			appState.userFeeds = r;
-		}
-	});
+	onMount(async () => { await loadUserData(); loaded = true; });
 	function createEmpty(): Partial<Feed> {
 		let empty: Partial<Feed> = {};
 		for (let x of m) {
@@ -74,15 +65,18 @@
 
 
 
-<div class="flex justify-between mb-4">
-	<h1 class="heading mb-6 mx-auto text-3xl lg:text-5xl">Οι Τροφές μου</h1>
+	<svelte:head><title>Οι τροφές μου · Σιτηρέσια</title></svelte:head>
+<div class="page-head">
+	<div><p class="eyebrow">Ο λογαριασμός μου</p><h1>Οι τροφές μου</h1><p>Δικές σου τιμές και αναλύσεις που μπορείς να χρησιμοποιήσεις σε κάθε νέο σιτηρέσιο.</p></div>
+	<a class="koumpi" href="/newration/linear">Χρήση σε νέο σιτηρέσιο</a>
 	<div id="as" title="Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων">
-		<label class="flex items-center space-x-2 card p-2 text-xs">
+		<label class="toggle card p-2 text-xs">
 			<input class="checkbox" type="checkbox" bind:checked={detailed} />
-			<p>Αναλυτική Σύσταση</p>
+			<p>Πλήρης ανάλυση</p>
 		</label>
 	</div>
 </div>
+{#if !loaded}<p class="empty">Φόρτωση τροφών…</p>{:else if appState.userFeeds.length === 0}<div class="empty card"><h2>Δεν έχεις δική σου τροφή</h2><p>Πρόσθεσε μία τροφή για να κρατήσεις τις δικές σου τιμές.</p></div>{/if}
 <div>
 <Accordion >
 		{#each appState.userFeeds as da, i}
@@ -193,7 +187,8 @@
 	</Accordion>
 </div>
 
-<style >
+<style>
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;text-align:left;width:min(1100px,100%);margin:0 auto 28px;padding:12px 16px 0}.page-head h1{font:650 clamp(30px,5vw,48px)/1.1 var(--sans);letter-spacing:-.03em}.eyebrow{color:var(--accent);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.page-head p:not(.eyebrow){color:var(--muted);margin-top:8px;max-width:60ch}.toggle{display:flex;align-items:center;gap:8px;white-space:nowrap}.empty{max-width:1100px;margin:32px auto;padding:24px;text-align:left}.empty h2{font-size:22px}.empty p{color:var(--muted);margin-top:8px}@media(max-width:640px){.page-head{display:grid;align-items:start}.page-head .koumpi{width:100%;text-align:center}}
 	.flex-container {
 		display: flex;
 		flex-wrap: wrap; /* Allow items to wrap to a new line */
