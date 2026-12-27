@@ -5,17 +5,20 @@
  *
  * Required environment
  *   POCKETBASE_URL, POCKETBASE_ADMIN_EMAIL, POCKETBASE_ADMIN_PASSWORD
- *   PRICE_SOURCE_URL (CSV or JSON)
+ *   PRICE_SOURCE_URL (CSV or JSON), or PRICE_SOURCE_MODE=eu-commission
  * Optional PRICE_SOURCE_FORMAT=csv|json
  *
  * CSV columns: title,price,currency,unit,source,sourceUrl,observedAt
  * JSON is an array with the same keys.
  */
-const required = ['POCKETBASE_URL', 'POCKETBASE_ADMIN_EMAIL', 'POCKETBASE_ADMIN_PASSWORD', 'PRICE_SOURCE_URL'];
+const required = ['POCKETBASE_URL', 'POCKETBASE_ADMIN_EMAIL', 'POCKETBASE_ADMIN_PASSWORD'];
 for (const name of required) if (!process.env[name]) throw new Error(`Missing ${name}`);
+if (!process.env.PRICE_SOURCE_URL && process.env.PRICE_SOURCE_MODE !== 'eu-commission') {
+	throw new Error('Set PRICE_SOURCE_URL or PRICE_SOURCE_MODE=eu-commission');
+}
 
 const base = process.env.POCKETBASE_URL.replace(/\/$/, '');
-const sourceUrl = process.env.PRICE_SOURCE_URL;
+const sourceUrl = process.env.PRICE_SOURCE_URL || 'https://api.tech.ec.europa.eu/agrifood/api/cereal/prices';
 const format = process.env.PRICE_SOURCE_FORMAT || (sourceUrl.toLowerCase().includes('.json') ? 'json' : 'csv');
 
 async function request(path, options = {}) {
@@ -30,15 +33,55 @@ const auth = await request('/api/collections/_superusers/auth-with-password', {
 });
 const headers = { Authorization: auth.token, 'content-type': 'application/json' };
 
-const sourceResponse = await fetch(sourceUrl, { headers: { accept: format === 'json' ? 'application/json' : 'text/csv' } });
-if (!sourceResponse.ok) throw new Error(`Price source failed with ${sourceResponse.status}`);
-const sourceText = await sourceResponse.text();
+const fetchEuropeanCommissionRows = async () => {
+	const end = new Date();
+	const start = new Date(end);
+	start.setDate(start.getDate() - 35);
+	const date = (value) => `${String(value.getDate()).padStart(2, '0')}/${String(value.getMonth() + 1).padStart(2, '0')}/${value.getFullYear()}`;
+	const cerealUrl = `${sourceUrl}?memberStateCodes=EL&productCodes=ORGFOUR%2CMAI&beginDate=${date(start)}&endDate=${date(end)}`;
+	const response = await fetch(cerealUrl, { headers: { accept: 'application/json' } });
+	if (!response.ok) throw new Error(`European Commission cereal source failed with ${response.status}`);
+	const cereals = await response.json();
+	const dateKey = (value) => String(value || '').split('/').reverse().join('-');
+	const latestPeriod = cereals.reduce((latest, row) => dateKey(row.beginDate) > dateKey(latest) ? row.beginDate : latest, '');
+	const latest = cereals.filter((row) => row.beginDate === latestPeriod && row.memberStateCode === 'EL');
+	const observedAt = latest[0]?.endDate
+		? latest[0].endDate.split('/').reverse().join('-')
+		: new Date().toISOString();
+	const grouped = new Map();
+	for (const row of latest) {
+		const title = row.productName === 'Feed maize' ? 'Καλαμπόκι' : row.productName === 'Feed barley' ? 'Κριθάρι' : null;
+		const match = String(row.price ?? '').match(/([0-9]+(?:[,.][0-9]+)?)/);
+		if (!title || !match || row.unit !== 'TONNES') continue;
+		const pricePerKg = Number(match[1].replace(',', '.')) / 1000;
+		const values = grouped.get(title) || [];
+		values.push(pricePerKg);
+		grouped.set(title, values);
+	}
+	return [...grouped.entries()].map(([title, values]) => ({
+		title,
+		price: values.reduce((sum, value) => sum + value, 0) / values.length,
+		currency: 'EUR',
+		unit: 'kg',
+		source: 'European Commission Agri-food Data Portal',
+		sourceUrl: cerealUrl,
+		observedAt
+	}));
+};
+
+const sourceResponse = process.env.PRICE_SOURCE_MODE === 'eu-commission'
+	? null
+	: await fetch(sourceUrl, { headers: { accept: format === 'json' ? 'application/json' : 'text/csv' } });
+if (sourceResponse && !sourceResponse.ok) throw new Error(`Price source failed with ${sourceResponse.status}`);
+const sourceText = sourceResponse ? await sourceResponse.text() : '';
 const parseCsv = (text) => text.trim().split(/\r?\n/).filter(Boolean).map((line) => {
 	const values = []; let value = ''; let quoted = false;
 	for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"' && quoted && line[i + 1] === '"') { value += '"'; i++; } else if (c === '"') quoted = !quoted; else if (c === ',' && !quoted) { values.push(value); value = ''; } else value += c; }
 	values.push(value); return values;
 });
-const rows = format === 'json'
+const rows = process.env.PRICE_SOURCE_MODE === 'eu-commission'
+	? await fetchEuropeanCommissionRows()
+	: format === 'json'
 	? JSON.parse(sourceText)
 	: (() => { const lines = parseCsv(sourceText); const [header, ...data] = lines; return data.map((values) => Object.fromEntries(header.map((key, i) => [key.trim(), values[i] ?? '']))); })();
 

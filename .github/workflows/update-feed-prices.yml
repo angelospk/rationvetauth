@@ -22,6 +22,5 @@ jobs:
           POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
           POCKETBASE_ADMIN_EMAIL: ${{ secrets.POCKETBASE_ADMIN_EMAIL }}
           POCKETBASE_ADMIN_PASSWORD: ${{ secrets.POCKETBASE_ADMIN_PASSWORD }}
-          PRICE_SOURCE_URL: ${{ secrets.PRICE_SOURCE_URL }}
-          PRICE_SOURCE_FORMAT: ${{ secrets.PRICE_SOURCE_FORMAT }}
+          PRICE_SOURCE_MODE: eu-commission
         run: node scripts/update-feed-prices.mjs

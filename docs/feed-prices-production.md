@@ -42,9 +42,10 @@ prices are needed later, remove the index and add a separate `active` transition
 ## Weekly updater
 
 The GitHub Actions workflow runs every Monday at 04:17 UTC and can also run
-manually. It reads a CSV or JSON source, matches rows by the public feed title,
-and only creates or updates changed records. Invalid rows are skipped and
-reported in the job output.
+manually. It can read a CSV or JSON source, or use the official European
+Commission API with `PRICE_SOURCE_MODE=eu-commission`. In API mode it requests
+Greek feed maize and feed barley, averages the latest week's Greek markets for
+each feed, converts €/tonne to €/kg, and updates only changed records.
 
 Add these repository secrets in GitHub.
 
@@ -52,10 +53,11 @@ Add these repository secrets in GitHub.
 POCKETBASE_URL
 POCKETBASE_ADMIN_EMAIL
 POCKETBASE_ADMIN_PASSWORD
-PRICE_SOURCE_URL
-PRICE_SOURCE_FORMAT   # csv or json
 ```
 
-Start with a source that gives permission to reuse prices. Do not scrape a
-website that forbids automated access. The sample file shows the exact CSV
-format. Replace it with the approved source before enabling the schedule.
+The API source is documented in [feed-price-source-research.md](feed-price-source-research.md).
+It is public JSON and needs no API key. The updater does not ingest the oilseed
+endpoint automatically because its response labels the unit as
+`national currency/ton` even when it displays a euro symbol. Add it only after
+that unit is confirmed. Do not scrape a website that forbids automated access.
+The sample file remains available for an approved CSV source.
