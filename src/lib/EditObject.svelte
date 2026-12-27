@@ -5,6 +5,7 @@
 	import type { ModalSettings } from '@skeletonlabs/skeleton';
 	import type { Column, Feed } from './stores/types';
 	import FeedDetails from './FeedDetails.svelte';
+	import { appState } from './stores/data.svelte';
 	const modalStore = getModalStore();
 
 	let { detailed, records = $bindable([]), objectData = $bindable(), metrics } = $props();
@@ -16,9 +17,11 @@
 		if (objectData?.id || objectData?.Title) {
 			try {
 				const saved = JSON.parse(localStorage.getItem(priceKey()) || '{}');
-				marketPrice = saved.price ?? '';
+				const publicPrice = appState.marketPrices.find((item) => item.feed === objectData?.id);
+				marketPrice = saved.price ?? (publicPrice?.price != null ? String(publicPrice.price) : '');
 				priceSource = saved.source ?? '';
-				priceUpdated = saved.updated ?? '';
+				priceSource ||= publicPrice?.source ?? '';
+				priceUpdated = saved.updated ?? publicPrice?.observedAt?.slice(0, 10) ?? '';
 			} catch { /* local storage can be unavailable */ }
 		}
 	});

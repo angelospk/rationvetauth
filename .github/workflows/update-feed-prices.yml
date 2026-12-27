@@ -1,0 +1,27 @@
+name: Update public feed prices
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Update PocketBase prices
+        env:
+          POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
+          POCKETBASE_ADMIN_EMAIL: ${{ secrets.POCKETBASE_ADMIN_EMAIL }}
+          POCKETBASE_ADMIN_PASSWORD: ${{ secrets.POCKETBASE_ADMIN_PASSWORD }}
+          PRICE_SOURCE_URL: ${{ secrets.PRICE_SOURCE_URL }}
+          PRICE_SOURCE_FORMAT: ${{ secrets.PRICE_SOURCE_FORMAT }}
+        run: node scripts/update-feed-prices.mjs

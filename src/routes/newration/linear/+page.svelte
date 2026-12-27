@@ -179,12 +179,13 @@
 	function addFeed(f: Feed, user: boolean) {
 		const key = keyOf(f, user);
 		const saved = loadPrices()[key];
+		const publicPrice = !user ? appState.marketPrices.find((item) => item.feed === f.id)?.price : undefined;
 		const fp = user ? null : footprintOf(f.Title)?.value;
 		rows.push({
 			key,
 			feed: f,
 			user,
-			price: saved ?? (f.price && f.price > 0 ? String(f.price) : ''),
+			price: saved ?? (publicPrice != null ? String(publicPrice) : (f.price && f.price > 0 ? String(f.price) : '')),
 			low: '',
 			high: '',
 			fp: fp != null ? String(fp) : ''

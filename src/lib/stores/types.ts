@@ -57,6 +57,18 @@ export interface Feed extends RecordModel {
     mix?: boolean;
 }
 
+export interface FeedPrice extends RecordModel {
+    feed?: string;
+    price: number;
+    currency?: string;
+    unit?: string;
+    source?: string;
+    sourceUrl?: string;
+    observedAt?: string;
+    active?: boolean;
+    expand?: { feed?: Feed };
+}
+
 export interface Orology extends RecordModel {
     Title?: string;
     gr?: string;

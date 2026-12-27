@@ -46,7 +46,7 @@
 		pb.autoCancellation(false);
 		const loadPublicData = async () => {
 			try {
-				const res = await fetch('/api/data');
+				const [res, pricesRes] = await Promise.all([fetch('/api/data'), fetch('/api/feed-prices')]);
 				if (res.ok) {
 					const dat = await res.json();
 					const fs: Feed[] = dat.d.pub;
@@ -57,6 +57,10 @@
 					});
 					appState.feeds = fs;
 					appState.metrics = dat.d.orologies;
+				}
+				if (pricesRes.ok) {
+					const prices = await pricesRes.json();
+					appState.marketPrices = prices.items ?? [];
 				}
 			} catch (err) {
 				console.error(err);
