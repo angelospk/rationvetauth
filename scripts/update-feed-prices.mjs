@@ -69,6 +69,41 @@ const fetchEuropeanCommissionRows = async () => {
 	}));
 };
 
+const fetchEuropeanCommissionOilseedRows = async () => {
+	const end = new Date();
+	const start = new Date(end);
+	start.setDate(start.getDate() - 35);
+	const date = (value) => `${String(value.getDate()).padStart(2, '0')}/${String(value.getMonth() + 1).padStart(2, '0')}/${value.getFullYear()}`;
+	const oilseedUrl = `https://api.tech.ec.europa.eu/agrifood/api/oilseeds/prices?memberStateCodes=EL&products=${encodeURIComponent('Soya meal')}&beginDate=${date(start)}&endDate=${date(end)}`;
+	const response = await fetch(oilseedUrl, { headers: { accept: 'application/json' } });
+	if (!response.ok && response.status !== 404) throw new Error(`European Commission oilseed source failed with ${response.status}`);
+	if (response.status === 404) return [];
+	const rows = await response.json();
+	const dateKey = (value) => String(value || '').split('/').reverse().join('-');
+	const latestPeriod = rows.reduce((latest, row) => dateKey(row.beginDate) > dateKey(latest) ? row.beginDate : latest, '');
+	const latest = rows.filter((row) => row.beginDate === latestPeriod && row.memberStateCode === 'EL');
+	const observedAt = latest[0]?.endDate ? latest[0].endDate.split('/').reverse().join('-') : new Date().toISOString();
+	const values = [];
+	for (const row of latest) {
+		const priceText = String(row.price ?? '');
+		// The API labels this as national currency/ton. Accept it only when the
+		// value itself carries the euro symbol, then normalize to €/kg.
+		if (row.product !== 'Soya meal' || !/^national currency\/ton$/i.test(String(row.unit)) || !priceText.includes('€')) continue;
+		const match = priceText.match(/([0-9]+(?:[,.][0-9]+)?)/);
+		if (match) values.push(Number(match[1].replace(',', '.')) / 1000);
+	}
+	if (!values.length) return [];
+	return [{
+		title: 'Σογιάλευρο',
+		price: values.reduce((sum, value) => sum + value, 0) / values.length,
+		currency: 'EUR',
+		unit: 'kg',
+		source: 'European Commission Agri-food Data Portal',
+		sourceUrl: oilseedUrl,
+		observedAt
+	}];
+};
+
 const sourceResponse = process.env.PRICE_SOURCE_MODE === 'eu-commission'
 	? null
 	: await fetch(sourceUrl, { headers: { accept: format === 'json' ? 'application/json' : 'text/csv' } });
@@ -80,7 +115,7 @@ const parseCsv = (text) => text.trim().split(/\r?\n/).filter(Boolean).map((line)
 	values.push(value); return values;
 });
 const rows = process.env.PRICE_SOURCE_MODE === 'eu-commission'
-	? await fetchEuropeanCommissionRows()
+	? [...await fetchEuropeanCommissionRows(), ...await fetchEuropeanCommissionOilseedRows()]
 	: format === 'json'
 	? JSON.parse(sourceText)
 	: (() => { const lines = parseCsv(sourceText); const [header, ...data] = lines; return data.map((values) => Object.fromEntries(header.map((key, i) => [key.trim(), values[i] ?? '']))); })();

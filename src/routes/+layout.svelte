@@ -37,9 +37,9 @@
 		authState.user = null;
 		appState.userFeeds = [];
 		appState.userRations = [];
-		await fetch('/login?/logout', { method: 'POST' });
+		await fetch('/api/auth/logout', { method: 'POST' });
 		await invalidateAll();
-		goto('/');
+		await goto('/');
 	}
 
 	onMount(() => {
@@ -240,7 +240,8 @@
 	}
 	@media print {
 		:global(.topbar), :global(.table-actions), :global(.tbtns), :global([data-popup]),
-		:global(.save-actions), :global(.mtitle), :global(.step), :global(.info), :global(.pageFooter) { display:none !important; }
+		:global(.save-actions), :global(.mtitle), :global(.step), :global(.info) { display:none !important; }
 		:global(body), :global(.container) { background:white !important; }
+		:global(.pageFooter) { display:block !important; break-inside: avoid; }
 	}
 </style>

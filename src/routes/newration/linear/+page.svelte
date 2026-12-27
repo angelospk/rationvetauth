@@ -82,7 +82,6 @@
 	let savedRequirementNames = $state<string[]>([]);
 	let selectedSavedRequirement = $state('');
 	let draftReady = $state(false);
-	let importInput = $state<HTMLInputElement>();
 	let showReferences = $state(true);
 
 	const nf = (n: number, d = 2) =>
@@ -215,83 +214,6 @@
 			.slice(0, 4)
 			.map((x) => x.feed);
 	});
-	function exportFeeds() {
-		const fields = [
-			'Title',
-			'DryMatter',
-			'CrudeProtein',
-			'Fat',
-			'CrudeFiber',
-			'Ash',
-			'Calcium',
-			'Phosphorus',
-			'price'
-		];
-		const csv = [
-			fields.join(','),
-			...appState.userFeeds.map((f) =>
-				fields.map((k) => JSON.stringify(f[k as keyof Feed] ?? '')).join(',')
-			)
-		].join('\n');
-		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(blob);
-		a.download = 'rationvet-feeds.csv';
-		a.click();
-		URL.revokeObjectURL(a.href);
-	}
-	async function importFeeds(file: File) {
-		const text = await file.text();
-		const lines = text.split(/\r?\n/).filter(Boolean);
-		if (lines.length < 2) {
-			message = 'Το CSV δεν έχει γραμμές τροφών.';
-			return;
-		}
-		const parseCsvLine = (line: string) => {
-			const values: string[] = [];
-			let value = '';
-			let quoted = false;
-			for (let i = 0; i < line.length; i++) {
-				const char = line[i];
-				if (char === '"' && quoted && line[i + 1] === '"') {
-					value += '"';
-					i++;
-					continue;
-				}
-				if (char === '"') {
-					quoted = !quoted;
-					continue;
-				}
-				if (char === ',' && !quoted) {
-					values.push(value);
-					value = '';
-					continue;
-				}
-				value += char;
-			}
-			values.push(value);
-			return values;
-		};
-		const fields = parseCsvLine(lines[0]).map((x) => x.trim());
-		let added = 0;
-		for (const line of lines.slice(1)) {
-			const values = parseCsvLine(line).slice(0, fields.length);
-			const next: Record<string, any> = { user: authState.user?.id };
-			fields.forEach((field, i) => {
-				next[field] = field === 'Title' ? values[i] : (parseNum(values[i]) ?? 0);
-			});
-			if (next.Title) {
-				try {
-					const saved = await pb.collection('feeds').create(next);
-					appState.userFeeds = [saved as Feed, ...appState.userFeeds];
-					added++;
-				} catch {
-					/* report after the batch */
-				}
-			}
-		}
-		message = added ? `Εισήχθησαν ${added} τροφές.` : 'Δεν εισήχθη καμία τροφή.';
-	}
 	function draftForManual() {
 		const W = parseNum(batch) ?? 100;
 		const amount = W / Math.max(rows.length, 1);
@@ -760,15 +682,7 @@
 				<div role="tabpanel" class="panel">
 					<div class="feed-tools">
 						<strong>Εργαλεία τροφών</strong>
-						<button class="ghostbtn" onclick={exportFeeds}>Εξαγωγή CSV</button>
-						<button class="ghostbtn" onclick={() => importInput?.click()}>Εισαγωγή CSV</button>
-						<input
-							bind:this={importInput}
-							class="hidden"
-							type="file"
-							accept=".csv,text/csv"
-							onchange={(e) => e.currentTarget.files?.[0] && importFeeds(e.currentTarget.files[0])}
-						/>
+						<a class="ghostbtn" href="/feeds">Επεξεργασία και εισαγωγή τροφών</a>
 					</div>
 					<input
 						class="search"

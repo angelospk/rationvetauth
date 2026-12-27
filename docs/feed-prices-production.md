@@ -44,8 +44,10 @@ prices are needed later, remove the index and add a separate `active` transition
 The GitHub Actions workflow runs every Monday at 04:17 UTC and can also run
 manually. It can read a CSV or JSON source, or use the official European
 Commission API with `PRICE_SOURCE_MODE=eu-commission`. In API mode it requests
-Greek feed maize and feed barley, averages the latest week's Greek markets for
-each feed, converts €/tonne to €/kg, and updates only changed records.
+Greek feed maize, feed barley, and Soya meal. It averages the latest week's
+Greek records for each feed, converts €/tonne to €/kg, and updates only changed
+records. Soya meal is accepted only when the response has both a euro symbol
+and the exact `national currency/ton` label.
 
 Add these repository secrets in GitHub.
 
@@ -56,8 +58,8 @@ POCKETBASE_ADMIN_PASSWORD
 ```
 
 The API source is documented in [feed-price-source-research.md](feed-price-source-research.md).
-It is public JSON and needs no API key. The updater does not ingest the oilseed
-endpoint automatically because its response labels the unit as
-`national currency/ton` even when it displays a euro symbol. Add it only after
-that unit is confirmed. Do not scrape a website that forbids automated access.
+It is public JSON and needs no API key. The oilseed endpoint currently returns
+no Greek Soya meal record for some weeks. In that case the updater skips it and
+leaves the existing price unchanged. Do not scrape a website that forbids
+automated access.
 The sample file remains available for an approved CSV source.

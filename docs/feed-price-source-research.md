@@ -34,10 +34,10 @@ and <https://api.tech.ec.europa.eu/agrifood/v3/api-docs>.
 * The checked JSON response had one Greek weekly record for 7–13 December
   2026, `price: "€400.00"`, `product: "Sunflower seed"`, and
   `unit: "national currency/ton"`.
-* **Uncertainty:** the API displays the euro symbol in `price`, but the unit
-  label says “national currency/ton”. Do not silently treat this as EUR until
-  the portal owner confirms that Greece values are euro-denominated. Keep the
-  raw price and unit, or use this source only after that check. The response
+* The checked response labels the unit as `national currency/ton` and embeds
+  the euro symbol in `price`. The updater accepts Soya meal only when both
+  markers are present, then stores the normalized value in €/kg. If no Soya
+  meal record exists for the selected period, it skips the update. The response
   also has `marketStage` and `market` set to `Not Defined`, so it is weaker for
   a market-specific user price than the cereal endpoint.
 

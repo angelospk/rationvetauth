@@ -95,7 +95,7 @@
 
 	<svelte:head><title>Οι τροφές μου · Σιτηρέσια</title></svelte:head>
 <div class="page-head">
-	<div><p class="eyebrow">Ο λογαριασμός μου</p><h1>Οι τροφές μου</h1><p>Δικές σου τιμές και αναλύσεις που μπορείς να χρησιμοποιήσεις σε κάθε νέο σιτηρέσιο.</p></div>
+	<div><h1>Οι τροφές μου</h1></div>
 	<a class="koumpi" href="/newration/linear">Χρήση σε νέο σιτηρέσιο</a>
 	<div class="feed-tools" aria-label="Εργαλεία τροφών">
 		<button class="secondary" onclick={exportFeeds}>Εξαγωγή CSV</button>
@@ -224,7 +224,7 @@
 </div>
 
 <style>
-.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;text-align:left;width:min(1100px,100%);margin:0 auto 28px;padding:12px 16px 0}.page-head h1{font:650 clamp(30px,5vw,48px)/1.1 var(--sans);letter-spacing:-.03em}.eyebrow{color:var(--accent);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.page-head p:not(.eyebrow){color:var(--muted);margin-top:8px;max-width:60ch}.toggle{display:flex;align-items:center;gap:8px;white-space:nowrap}.empty{max-width:1100px;margin:32px auto;padding:24px;text-align:left}.empty h2{font-size:22px}.empty p{color:var(--muted);margin-top:8px}@media(max-width:640px){.page-head{display:grid;align-items:start}.page-head .koumpi{width:100%;text-align:center}}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;text-align:left;width:min(1100px,100%);margin:0 auto 28px;padding:12px 16px 0}.page-head h1{font:650 clamp(30px,5vw,48px)/1.1 var(--sans);letter-spacing:-.03em}.toggle{display:flex;align-items:center;gap:8px;white-space:nowrap}.empty{max-width:1100px;margin:32px auto;padding:24px;text-align:left}.empty h2{font-size:22px}.empty p{color:var(--muted);margin-top:8px}@media(max-width:640px){.page-head{display:grid;align-items:start}.page-head .koumpi{width:100%;text-align:center}}
 	.feed-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tool-message{width:min(1100px,100%);margin:-12px auto 16px;color:var(--muted);font-size:13px}.guidance-note{display:grid;gap:4px;padding:12px;margin:0 12px 12px;border:1px solid var(--line);border-radius:10px;text-align:left;background:color-mix(in srgb, var(--accent) 5%, var(--bg));}.guidance-note strong{color:var(--ink)}.guidance-note span{font-size:13px;color:var(--accent)}.guidance-note small{color:var(--muted)}.guidance-note a{text-decoration:underline;color:var(--ink)}
 	.flex-container {
 		display: flex;
