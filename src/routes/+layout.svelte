@@ -121,8 +121,8 @@
 				{:else}
 					<a href="/#account-h">Σύνδεση</a>
 				{/if}
-				<ThemeToggle />
 			</nav>
+			<ThemeToggle />
 		</header>
 
 		{#if authState.user?.name == ''}
@@ -151,7 +151,7 @@
 		>
 			<div class="flex-col">
 				<div
-					class="w-16 h-16 sm:w-24 sm:h-24 mx-auto my-1 print:h-12 print:w-12 hover:animate-pulse"
+					class="w-16 h-16 sm:w-24 sm:h-24 mx-auto my-1 print:h-12 print:w-12"
 				>
 					<img
 						class="rounded-full"
@@ -191,10 +191,9 @@
 	.topbar {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
+		gap: 4px;
 		flex-wrap: wrap;
-		padding: 8px max(16px, calc((100vw - 1250px) / 2));
+		padding: 8px max(16px, calc((100vw - 1250px) / 2 + 16px));
 		border-bottom: 1px solid var(--line);
 		background: var(--bg);
 	}
@@ -202,7 +201,7 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		font: 700 19px/1 var(--sans);
+		font: 600 19px/1 var(--sans);
 		letter-spacing: -0.02em;
 		color: var(--ink);
 		min-height: 44px;
@@ -218,11 +217,15 @@
 		overflow-x: auto;
 		max-width: 100%;
 		scrollbar-width: none;
+		margin-left: auto;
+	}
+	.topbar :global(.theme) {
+		margin-right: -12px;
 	}
 	nav a,
 	nav .user {
 		white-space: nowrap;
-		padding: 10px 10px;
+		padding: 8px 12px;
 		min-height: 44px;
 		display: flex;
 		align-items: center;
@@ -237,6 +240,21 @@
 	nav a[aria-current='page'] {
 		color: var(--ink);
 		border-bottom-color: var(--accent);
+	}
+	/* phones: name and theme on one row, links on the next, both on the page edge */
+	@media (max-width: 600px) {
+		.topbar {
+			padding-bottom: 0;
+		}
+		.brand {
+			margin-right: auto;
+		}
+		nav {
+			order: 3;
+			width: calc(100% + 24px);
+			max-width: none;
+			margin: 0 -12px;
+		}
 	}
 	@media print {
 		:global(.topbar), :global(.table-actions), :global(.tbtns), :global([data-popup]),

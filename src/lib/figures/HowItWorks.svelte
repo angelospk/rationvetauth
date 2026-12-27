@@ -69,7 +69,7 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 32px;
 		position: relative;
-		margin-top: 28px;
+		margin-top: 24px;
 	}
 	/* one thin rail behind the icons links the steps */
 	.flow::before {
@@ -95,7 +95,7 @@
 		margin-left: -4px;
 		fill: none;
 		stroke: var(--ink);
-		stroke-width: 1.6;
+		stroke-width: 1.5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
@@ -133,7 +133,7 @@
 	@media (max-width: 860px) {
 		.flow {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 22px;
+			gap: 24px;
 		}
 		.flow::before {
 			top: 0;
@@ -145,7 +145,7 @@
 		}
 		li {
 			grid-template-columns: 56px minmax(0, 1fr);
-			column-gap: 14px;
+			column-gap: 16px;
 			row-gap: 4px;
 		}
 		.icon {

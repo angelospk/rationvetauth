@@ -169,7 +169,7 @@
 					</div>
 
 					<p class="my-3 text-[color:var(--ink)]">ή</p>
-					<div class="flex space-x-5">
+					<div class="grid gap-3 sm:grid-cols-2">
 						<SignInGoogle text={'Κάνε εγγραφή με'} />
 						<SignInFacebook text={'Κάνε εγγραφή με'} />
 					</div>

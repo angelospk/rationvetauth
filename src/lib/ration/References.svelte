@@ -85,14 +85,12 @@
 		margin-top: 28px;
 		padding-top: 18px;
 		color: var(--muted);
-		font-size: 12.5px;
+		font-size: 13px;
 		line-height: 1.55;
 	}
 	h2 {
-		font-size: 12px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: 16px;
+		font-weight: 600;
 		color: var(--ink);
 		margin-bottom: 8px;
 	}

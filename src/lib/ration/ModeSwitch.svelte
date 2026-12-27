@@ -31,8 +31,8 @@
 		grid-template-columns: 1fr 1fr;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		padding: 3px;
-		gap: 3px;
+		padding: 4px;
+		gap: 4px;
 		max-width: 100%;
 		text-align: left;
 	}
@@ -44,7 +44,7 @@
 	a {
 		display: grid;
 		gap: 1px;
-		padding: 7px 14px;
+		padding: 8px 16px;
 		min-height: 44px;
 		border-radius: 2px;
 		color: var(--muted);

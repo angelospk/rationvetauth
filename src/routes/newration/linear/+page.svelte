@@ -175,6 +175,8 @@
 		}
 		return out;
 	});
+	// numbers in the fields use the Greek decimal comma, like the results
+	const dec = (n: unknown) => String(n ?? '').replace('.', ',');
 	function addFeed(f: Feed, user: boolean) {
 		const key = keyOf(f, user);
 		const saved = loadPrices()[key];
@@ -184,10 +186,10 @@
 			key,
 			feed: f,
 			user,
-			price: saved ?? (publicPrice != null ? String(publicPrice) : (f.price && f.price > 0 ? String(f.price) : '')),
+			price: saved ?? (publicPrice != null ? dec(publicPrice) : f.price && f.price > 0 ? dec(f.price) : ''),
 			low: '',
 			high: '',
-			fp: fp != null ? String(fp) : ''
+			fp: dec(fp)
 		});
 		query = '';
 	}
@@ -334,10 +336,10 @@
 					key: keyOf(feed, Boolean(item.id && appState.userFeeds.some((f) => f.id === item.id))),
 					feed,
 					user: Boolean(item.id && appState.userFeeds.some((f) => f.id === item.id)),
-					price: String(item.price ?? feed.price ?? ''),
+					price: dec(item.price ?? feed.price),
 					low: '',
 					high: '',
-					fp: String(item.footprint ?? footprintOf(feed.Title)?.value ?? '')
+					fp: dec(item.footprint ?? footprintOf(feed.Title)?.value)
 				});
 			}
 			if (next.length) {
@@ -485,7 +487,7 @@
 
 	const ceil4 = (v: number) => Math.ceil(v * 10000 - 1e-6) / 10000;
 	function useCap(v: number | null) {
-		capText = v === null ? '' : String(ceil4(v));
+		capText = v === null ? '' : dec(ceil4(v));
 		solve();
 	}
 
@@ -680,10 +682,6 @@
 
 			{#if tab === 'feeds'}
 				<div role="tabpanel" class="panel">
-					<div class="feed-tools">
-						<strong>Εργαλεία τροφών</strong>
-						<a class="ghostbtn" href="/feeds">Επεξεργασία και εισαγωγή τροφών</a>
-					</div>
 					<input
 						class="search"
 						type="search"
@@ -693,6 +691,7 @@
 							: ''}"
 						aria-label="Αναζήτηση τροφής"
 					/>
+					<a class="link feed-tools" href="/feeds">Επεξεργασία και εισαγωγή τροφών</a>
 					{#if query.trim()}
 						<div class="matches">
 							{#each matches as m}
@@ -725,7 +724,7 @@
 										<details class="feed-detail">
 											<summary aria-label="Λεπτομέρειες {r.feed.Title}"
 												><svg viewBox="0 0 24 24" aria-hidden="true"
-													><circle cx="11" cy="11" r="6.5" /><path d="m16 16 5 5" /></svg
+													><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.01" /></svg
 												></summary
 											><small>{feedDetails(r.feed)}</small>
 										</details>
@@ -828,7 +827,7 @@
 								max={cheapest.footprint}
 								step="0.0005"
 								value={parseNum(capText) ?? cheapest.footprint}
-								oninput={(e) => (capText = String(ceil4(+e.currentTarget.value)))}
+								oninput={(e) => (capText = dec(ceil4(+e.currentTarget.value)))}
 								onchange={solve}
 								aria-label="Ρύθμιση μέγιστου αποτυπώματος"
 							/>
@@ -967,9 +966,12 @@
 			</div>
 
 			{#if !result}
-				<p class="muted lead">
-					Διάλεξε ζώο και στάδιο, πρόσθεσε τροφές με τιμή και πάτα «Βρες το φθηνότερο μείγμα».
-				</p>
+				<div class="mix blank">
+					<MixDisc shares={[1]} empty label="Δεν υπάρχει μείγμα ακόμα" />
+					<p class="muted lead">
+						Διάλεξε ζώο και στάδιο, πρόσθεσε τροφές με τιμή και πάτα «Βρες το φθηνότερο μείγμα».
+					</p>
+				</div>
 			{:else if result.status !== 'optimal'}
 				<div class="error">
 					<h3>
@@ -1163,21 +1165,21 @@
 		display: none;
 	}
 	.reference-control {
-		margin: 16px 0 0;
+		margin: 40px 0 0;
 		color: var(--muted);
 		font-size: 13px;
 	}
-	.reference-control summary { cursor: pointer; color: var(--ink); font-weight: 650; }
+	.reference-control summary { cursor: pointer; color: var(--ink); font-size: 16px; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 10px; list-style: none; }
 	.reference-control :global(.refs) { margin-top: 12px; }
-	.repair-suggestions { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+	.repair-suggestions { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card-2); }
 	.repair-suggestions > strong { display: block; color: var(--ink); margin-bottom: 10px; }
 	.repair-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-	.repair-feed { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); }
+	.repair-feed { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
 	.repair-feed:hover { border-color: var(--accent); }
 	.repair-feed small { color: var(--muted); }
 	h1,
 	h2 {
-		font: 650 32px/1.15 var(--sans);
+		font: 600 32px/1.15 var(--sans);
 		letter-spacing: -0.022em;
 	}
 	h2 {
@@ -1202,11 +1204,11 @@
 		align-items: flex-end;
 		gap: 12px;
 		flex-wrap: wrap;
-		padding: 18px 0 26px;
+		padding: 16px 0 28px;
 	}
 	.tleft {
 		display: grid;
-		gap: 14px;
+		gap: 16px;
 	}
 	.tright {
 		display: flex;
@@ -1224,16 +1226,16 @@
 		align-items: start;
 	}
 	.inputs {
-		padding-right: 42px;
+		padding-right: 48px;
 		border-right: 1px solid var(--line);
 		display: grid;
-		gap: 22px;
+		gap: 24px;
 		min-width: 0;
 	}
 	.result {
-		padding-left: 54px;
+		padding-left: 48px;
 		display: grid;
-		gap: 22px;
+		gap: 24px;
 		min-width: 0;
 	}
 	input,
@@ -1285,7 +1287,7 @@
 	}
 	.fields {
 		display: grid;
-		grid-template-columns: 1fr 1.15fr 1fr 1fr;
+		grid-template-columns: 124px minmax(0, 1fr) 128px 88px;
 		gap: 12px;
 	}
 	.note {
@@ -1294,7 +1296,7 @@
 	}
 	.tabs {
 		display: flex;
-		gap: 26px;
+		gap: 24px;
 		border-bottom: 1px solid var(--line);
 	}
 	.tabs button {
@@ -1335,8 +1337,9 @@
 	}
 	.empty,
 	.lead {
-		padding: 6px 0;
+		padding: 4px 0;
 		max-width: 52ch;
+		font-size: 15px;
 	}
 	.fhead,
 	.feed {
@@ -1367,15 +1370,15 @@
 	.fname {
 		display: flex;
 		align-items: center;
-		gap: 9px;
+		gap: 8px;
 		overflow-wrap: anywhere;
 	}
 	.sw {
 		display: inline-block;
 		flex: none;
-		width: 9px;
-		height: 9px;
-		margin-right: 7px;
+		width: 10px;
+		height: 10px;
+		margin-right: 8px;
 	}
 	.fname .sw {
 		margin-right: 0;
@@ -1441,7 +1444,8 @@
 		font-weight: 600;
 	}
 	.meta summary::before,
-	.block summary::before {
+	.block summary::before,
+	.reference-control summary::before {
 		content: '▸';
 		color: var(--muted);
 	}
@@ -1498,7 +1502,7 @@
 		gap: 2px;
 	}
 	.stats strong {
-		font: 650 36px/1.1 var(--sans);
+		font: 600 36px/1.1 var(--sans);
 		letter-spacing: -0.025em;
 	}
 	.dim {
@@ -1509,6 +1513,9 @@
 		grid-template-columns: 200px minmax(0, 1fr);
 		gap: 24px;
 		align-items: center;
+	}
+	.blank {
+		padding: 16px 0;
 	}
 	table {
 		border-collapse: collapse;
@@ -1687,11 +1694,12 @@
 		.mix {
 			grid-template-columns: 1fr;
 		}
-		.mix :global(canvas) {
+		.mix :global(.disc) {
 			margin: 0 auto;
 		}
 		.dockrow {
 			display: grid;
+			justify-content: stretch;
 			gap: 8px;
 		}
 		.status {
@@ -1713,21 +1721,8 @@
 		background: color-mix(in srgb, var(--card-2) 70%, transparent);
 	}
 	.feed-tools {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		align-items: center;
-		padding: 10px 12px;
-		border: 1px solid var(--line);
-		background: var(--card-2);
-	}
-	.feed-tools strong {
-		margin-right: auto;
-		font-size: 13px;
-	}
-	.feed-tools .ghostbtn {
-		min-height: 34px;
-		padding: 5px 10px;
+		justify-self: start;
+		font-size: 14px;
 	}
 	.feed-detail {
 		display: inline-block;
@@ -1738,7 +1733,10 @@
 	.feed-detail summary {
 		list-style: none;
 		cursor: pointer;
-		color: var(--blue);
+		color: var(--muted);
+	}
+	.feed-detail summary:hover {
+		color: var(--ink);
 	}
 	.feed-detail summary::-webkit-details-marker {
 		display: none;
@@ -1748,7 +1746,7 @@
 		height: 16px;
 		fill: none;
 		stroke: currentColor;
-		stroke-width: 1.8;
+		stroke-width: 1.5;
 	}
 	.feed-detail small {
 		display: block;
@@ -1809,7 +1807,7 @@
 		color: var(--muted);
 	}
 	.suggestion small {
-		font-size: 11px;
+		font-size: 12px;
 	}
 	.hint {
 		width: 20px;
