@@ -27,7 +27,7 @@ async function request(path, options = {}) {
 	return response.status === 204 ? null : response.json();
 }
 
-const auth = await request('/api/collections/_superusers/auth-with-password', {
+const auth = await request('/api/admins/auth-with-password', {
 	method: 'POST',
 	body: JSON.stringify({ identity: process.env.POCKETBASE_ADMIN_EMAIL, password: process.env.POCKETBASE_ADMIN_PASSWORD })
 });
@@ -130,9 +130,12 @@ for (const row of rows) {
 	const price = Number(String(row.price ?? '').replace(',', '.'));
 	const feed = byTitle.get(title.toLocaleLowerCase('el'));
 	if (!title || !feed || !Number.isFinite(price) || price < 0) { skipped++; continue; }
-	const data = { feed, price, currency: row.currency || 'EUR', unit: row.unit || 'kg', source: row.source || 'Άγνωστη πηγή', sourceUrl: row.sourceUrl || '', observedAt: row.observedAt || new Date().toISOString(), active: true };
+	const observedDate = new Date(row.observedAt || Date.now());
+	const observedAt = Number.isNaN(observedDate.getTime()) ? new Date().toISOString() : observedDate.toISOString();
+	const data = { feed, price, currency: row.currency || 'EUR', unit: row.unit || 'kg', source: row.source || 'Άγνωστη πηγή', sourceUrl: row.sourceUrl || '', observedAt, active: true };
 	const old = currentByFeed.get(feed);
-	if (old && Number(old.price) === price && old.source === data.source && old.observedAt === data.observedAt) { skipped++; continue; }
+	const oldObservedAt = old?.observedAt ? new Date(old.observedAt).toISOString() : '';
+	if (old && Number(old.price) === price && old.source === data.source && oldObservedAt === data.observedAt) { skipped++; continue; }
 	if (old) { await request(`/api/collections/feedPrices/records/${old.id}`, { method: 'PATCH', headers, body: JSON.stringify(data) }); updated++; }
 	else { await request('/api/collections/feedPrices/records', { method: 'POST', headers, body: JSON.stringify(data) }); created++; }
 }

@@ -9,7 +9,7 @@ async function request(path, options = {}) {
 	if (!response.ok) throw new Error(`${options.method || 'GET'} ${path} failed with ${response.status}: ${await response.text()}`);
 	return response.status === 204 ? null : response.json();
 }
-const auth = await request('/api/collections/_superusers/auth-with-password', {
+const auth = await request('/api/admins/auth-with-password', {
 	method: 'POST',
 	body: JSON.stringify({ identity: process.env.POCKETBASE_ADMIN_EMAIL, password: process.env.POCKETBASE_ADMIN_PASSWORD })
 });
@@ -25,7 +25,7 @@ await request('/api/collections', {
 	method: 'POST', headers,
 	body: JSON.stringify({
 		name: 'feedPrices', type: 'base', listRule: '', viewRule: '', createRule: null, updateRule: null, deleteRule: null,
-		fields: [
+		schema: [
 			{ name: 'feed', type: 'relation', required: true, options: { collectionId: publicFeeds.id, maxSelect: 1, cascadeDelete: false } },
 			{ name: 'price', type: 'number', required: true, options: { min: 0, noDecimal: false } },
 			{ name: 'currency', type: 'text', required: true, options: { min: 3, max: 3, pattern: '' } },
