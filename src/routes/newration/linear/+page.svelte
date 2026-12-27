@@ -1072,6 +1072,19 @@
 							Πρόσθεσε τροφή πλούσια σε αυτό το συστατικό, χαλάρωσε την απαίτηση ή τα όρια % των
 							τροφών{capText ? ', ή αύξησε το μέγιστο αποτύπωμα' : ''}.
 						</p>
+						{#if recommendedFeeds.length}
+							<div class="repair-suggestions" aria-label="Προτεινόμενες τροφές για την άλυτη απαίτηση">
+								<strong>Δοκίμασε μία τροφή που δίνει το ζητούμενο θρεπτικό στοιχείο</strong>
+								<div class="repair-list">
+									{#each recommendedFeeds as feed}
+										<button class="repair-feed" onclick={() => { addFeed(feed, Boolean(feed.user)); tab = 'feeds'; }}>
+											<span>{feed.Title}</span>
+											<small>Προσθήκη στον κατάλογο τροφών</small>
+										</button>
+									{/each}
+								</div>
+							</div>
+						{/if}
 					{/if}
 				</div>
 			{:else if optimal}
@@ -1197,12 +1210,10 @@
 		</section>
 	</div>
 
-	<div class="reference-control print:hidden">
-		<label
-			><input type="checkbox" bind:checked={showReferences} /> Εμφάνιση πηγών και μεθοδολογίας</label
-		>
-	</div>
-	<References visible={showReferences} />
+	<details class="reference-control print:hidden" open={showReferences} ontoggle={(e) => (showReferences = (e.currentTarget as HTMLDetailsElement).open)}>
+		<summary>Πηγές και μεθοδολογία</summary>
+		<References visible={showReferences} />
+	</details>
 
 	<div class="dock">
 		{#if message}<div class="notice" role="status">{message}</div>{/if}
@@ -1241,6 +1252,14 @@
 		color: var(--muted);
 		font-size: 13px;
 	}
+	.reference-control summary { cursor: pointer; color: var(--ink); font-weight: 650; }
+	.reference-control :global(.refs) { margin-top: 12px; }
+	.repair-suggestions { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+	.repair-suggestions > strong { display: block; color: var(--ink); margin-bottom: 10px; }
+	.repair-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+	.repair-feed { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); }
+	.repair-feed:hover { border-color: var(--accent); }
+	.repair-feed small { color: var(--muted); }
 	h1,
 	h2 {
 		font: 650 32px/1.15 var(--sans);

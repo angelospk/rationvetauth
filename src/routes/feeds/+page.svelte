@@ -12,6 +12,7 @@
 	import { onMount } from 'svelte';
 	import type { Feed } from '$lib/stores/types';
 	import FeedDetails from '$lib/FeedDetails.svelte';
+	import { guidanceForFeed } from '$lib/ration/feedGuidance';
 	const modalStore = getModalStore();
 	let loaded = $state(false);
 	const modal: ModalSettings = {
@@ -42,6 +43,33 @@
 	};
 	let detailed = $state(true);
 	let empty = $state(createEmpty());
+	let importInput = $state<HTMLInputElement>();
+	let toolMessage = $state('');
+	const exportFields = ['Title', ...appState.metrics.filter((x) => x.cat).map((x) => x.Title)];
+	function csvCell(value: unknown) { return JSON.stringify(value ?? ''); }
+	function exportFeeds() {
+		const csv = [exportFields.join(','), ...appState.userFeeds.map((feed) => exportFields.map((field) => csvCell((feed as any)[field])).join(','))].join('\n');
+		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a'); link.href = url; link.download = 'rationvet-feeds.csv'; link.click(); URL.revokeObjectURL(url);
+		toolMessage = 'Έγινε εξαγωγή CSV.';
+	}
+	function parseCsvLine(line: string) {
+		const result: string[] = []; let value = ''; let quoted = false;
+		for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"' && quoted && line[i + 1] === '"') { value += '"'; i++; } else if (c === '"') quoted = !quoted; else if (c === ',' && !quoted) { result.push(value); value = ''; } else value += c; }
+		result.push(value); return result;
+	}
+	async function importFeeds(file: File) {
+		const lines = (await file.text()).split(/\r?\n/).filter(Boolean); if (lines.length < 2) { toolMessage = 'Το CSV δεν έχει τροφές.'; return; }
+		const fields = parseCsvLine(lines[0]).map((x) => x.trim()); let added = 0;
+		for (const line of lines.slice(1)) {
+			const values = parseCsvLine(line); const next: Record<string, unknown> = { user: authState.user?.id };
+			fields.forEach((field, i) => { if (field) next[field] = field === 'Title' ? values[i] : (Number(values[i]) || 0); });
+			if (!next.Title) continue;
+			try { const record = await pb.collection('feeds').create(next); appState.userFeeds = [record as Feed, ...appState.userFeeds]; added++; } catch { /* continue with the valid rows */ }
+		}
+		toolMessage = added ? `Εισήχθησαν ${added} τροφές.` : 'Δεν εισήχθη τροφή.';
+	}
 	const saveChanges = async () => {
 		try {
 			empty.user = authState.user?.id;
@@ -69,6 +97,11 @@
 <div class="page-head">
 	<div><p class="eyebrow">Ο λογαριασμός μου</p><h1>Οι τροφές μου</h1><p>Δικές σου τιμές και αναλύσεις που μπορείς να χρησιμοποιήσεις σε κάθε νέο σιτηρέσιο.</p></div>
 	<a class="koumpi" href="/newration/linear">Χρήση σε νέο σιτηρέσιο</a>
+	<div class="feed-tools" aria-label="Εργαλεία τροφών">
+		<button class="secondary" onclick={exportFeeds}>Εξαγωγή CSV</button>
+		<button class="secondary" onclick={() => importInput?.click()}>Εισαγωγή CSV</button>
+		<input bind:this={importInput} class="hidden" type="file" accept=".csv,text/csv" onchange={(e) => e.currentTarget.files?.[0] && importFeeds(e.currentTarget.files[0])} />
+	</div>
 	<div id="as" title="Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων">
 		<label class="toggle card p-2 text-xs">
 			<input class="checkbox" type="checkbox" bind:checked={detailed} />
@@ -76,6 +109,7 @@
 		</label>
 	</div>
 </div>
+{#if toolMessage}<p class="tool-message" role="status">{toolMessage}</p>{/if}
 {#if !loaded}<p class="empty">Φόρτωση τροφών…</p>{:else if appState.userFeeds.length === 0}<div class="empty card"><h2>Δεν έχεις δική σου τροφή</h2><p>Πρόσθεσε μία τροφή για να κρατήσεις τις δικές σου τιμές.</p></div>{/if}
 <div>
 <Accordion >
@@ -105,6 +139,8 @@
 					</div>
 				{/snippet}
 				{#snippet content()}
+					{@const guidance = guidanceForFeed(da)}
+					<div class="guidance-note"><strong>Έλεγχος συμμετοχής</strong><span>Ενδεικτικά {guidance.min}–{guidance.max}%</span><small>{guidance.reason} <a href={guidance.sourceUrl} target="_blank" rel="noopener">{guidance.source}</a></small></div>
 					<EditObject
 						{detailed}
 						bind:objectData={appState.userFeeds[i]}
@@ -189,6 +225,7 @@
 
 <style>
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;text-align:left;width:min(1100px,100%);margin:0 auto 28px;padding:12px 16px 0}.page-head h1{font:650 clamp(30px,5vw,48px)/1.1 var(--sans);letter-spacing:-.03em}.eyebrow{color:var(--accent);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.page-head p:not(.eyebrow){color:var(--muted);margin-top:8px;max-width:60ch}.toggle{display:flex;align-items:center;gap:8px;white-space:nowrap}.empty{max-width:1100px;margin:32px auto;padding:24px;text-align:left}.empty h2{font-size:22px}.empty p{color:var(--muted);margin-top:8px}@media(max-width:640px){.page-head{display:grid;align-items:start}.page-head .koumpi{width:100%;text-align:center}}
+	.feed-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tool-message{width:min(1100px,100%);margin:-12px auto 16px;color:var(--muted);font-size:13px}.guidance-note{display:grid;gap:4px;padding:12px;margin:0 12px 12px;border:1px solid var(--line);border-radius:10px;text-align:left;background:color-mix(in srgb, var(--accent) 5%, var(--bg));}.guidance-note strong{color:var(--ink)}.guidance-note span{font-size:13px;color:var(--accent)}.guidance-note small{color:var(--muted)}.guidance-note a{text-decoration:underline;color:var(--ink)}
 	.flex-container {
 		display: flex;
 		flex-wrap: wrap; /* Allow items to wrap to a new line */

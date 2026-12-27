@@ -130,6 +130,7 @@
 	});
 
 	let waitingtoLoadState = true;
+	let loadStateError = $state(false);
 
 	function warnMix(message: string) {
 		te.message = message;
@@ -242,8 +243,9 @@
 	}
 
 	$effect(() => {
-		if (appState.loadedTables && waitingtoLoadState) {
-			waitingtoLoadState = false;
+		// Public data and the user's feeds load independently. Do not mark the
+		// ration as loaded while the public catalogue is still empty.
+		if (appState.loadedTables && appState.feeds.length > 0 && appState.metrics.length > 0 && waitingtoLoadState) {
 			let t = stage2Read?.tableState;
 			producerName = stage2Read?.producerName ?? "";
 			rationName = stage2Read?.rationName ?? "";
@@ -253,8 +255,11 @@
 					inputChipList = r.inputChipList;
 					inputChipListUser = r.inputChipListUser;
 					inputmlist = r.inputmlist;
+					waitingtoLoadState = false;
+				}).catch(() => {
+					loadStateError = true;
 				});
-			}
+			} else waitingtoLoadState = false;
 		}
 	});
 
@@ -300,6 +305,10 @@
 	{/key}
 {:else}
 	<TablePlaceHolder />
+{/if}
+
+{#if loadStateError}
+	<p class="load-error" role="alert">Μία ή περισσότερες τροφές του σιτηρεσίου δεν είναι πλέον διαθέσιμες.</p>
 {/if}
 
 <TableEditButtons

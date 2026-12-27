@@ -8,6 +8,32 @@
 	const modalStore = getModalStore();
 
 	let { detailed, records = $bindable([]), objectData = $bindable(), metrics } = $props();
+	let marketPrice = $state('');
+	let priceSource = $state('');
+	let priceUpdated = $state('');
+	const priceKey = () => `rv.market-price:${objectData?.id ?? objectData?.Title ?? ''}`;
+	$effect(() => {
+		if (objectData?.id || objectData?.Title) {
+			try {
+				const saved = JSON.parse(localStorage.getItem(priceKey()) || '{}');
+				marketPrice = saved.price ?? '';
+				priceSource = saved.source ?? '';
+				priceUpdated = saved.updated ?? '';
+			} catch { /* local storage can be unavailable */ }
+		}
+	});
+	function saveMarketPrice() {
+		try {
+			localStorage.setItem(priceKey(), JSON.stringify({ price: marketPrice, source: priceSource, updated: priceUpdated || new Date().toISOString().slice(0, 10) }));
+			priceUpdated ||= new Date().toISOString().slice(0, 10);
+			te.message = 'Η τιμή αγοράς ενημερώθηκε.';
+			toastStore.trigger(te);
+		} catch { /* local storage can be unavailable */ }
+	}
+	function priceIsStale() {
+		if (!priceUpdated) return false;
+		return Date.now() - new Date(priceUpdated).getTime() > 7 * 86400000;
+	}
 
 	const modal: ModalSettings = {
 		type: 'confirm',
@@ -89,6 +115,14 @@
 				</svg>
 			</button>
 		</div>
+		<div class="market-price" aria-label="Τιμή αγοράς">
+			<strong>Τιμή αγοράς</strong>
+			<label>€/kg<input type="number" min="0" step="0.01" bind:value={marketPrice} placeholder="—" /></label>
+			<label>Πηγή<input bind:value={priceSource} placeholder="π.χ. τιμολόγιο ή αγορά" /></label>
+			<label>Ενημέρωση<input type="date" bind:value={priceUpdated} /></label>
+			<button class="secondary" type="button" onclick={saveMarketPrice}>Αποθήκευση τιμής</button>
+			{#if priceUpdated}<small>Τελευταία ενημέρωση: {priceUpdated}{priceIsStale() ? ' · χρειάζεται έλεγχο' : ''}</small>{/if}
+		</div>
 		<FeedDetails {detailed} {metrics} bind:objectData />
 	</div>
 	<button
@@ -111,4 +145,8 @@
 		display: flex;
 		align-items: center;
 	}
+	.market-price { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--accent) 5%, var(--bg)); }
+	.market-price strong, .market-price small { grid-column: 1 / -1; color: var(--muted); }
+	.market-price label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+	.market-price input { min-width: 0; }
 </style>
