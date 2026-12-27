@@ -45,7 +45,9 @@
 <script lang="ts">
 	// Sunflower (golden-angle) disc: each grain belongs to the feed whose
 	// angular share it falls in, so a feed's share of the disc = its % of the mix.
-	let { shares, label }: { shares: number[]; label: string } = $props();
+	// `empty` draws the same grains in one quiet tone, before there is a mix.
+	let { shares, label, empty = false }: { shares: number[]; label: string; empty?: boolean } =
+		$props();
 	let canvas: HTMLCanvasElement | undefined = $state();
 
 	$effect(() => {
@@ -69,13 +71,13 @@
 			const rc = GRAIN_ROT_COS[j] * scale;
 			const rs = GRAIN_ROT_SIN[j] * scale;
 			ctx.setTransform(rc, rs, -rs, rc, tx, ty);
-			ctx.fillStyle = MIX_COLORS[i % MIX_COLORS.length];
-			ctx.globalAlpha = GRAIN_ALPHA[j];
+			ctx.fillStyle = empty ? '#8b8f96' : MIX_COLORS[i % MIX_COLORS.length];
+			ctx.globalAlpha = empty ? GRAIN_ALPHA[j] * 0.35 : GRAIN_ALPHA[j];
 			ctx.beginPath();
 			ctx.ellipse(0, 0, GRAIN_RX[j], GRAIN_RY[j], 0, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.fillStyle = '#14171b';
-			ctx.globalAlpha = 0.45;
+			ctx.globalAlpha = empty ? 0.2 : 0.45;
 			ctx.beginPath();
 			ctx.ellipse(0, 0, 0.85, 6, 0, 0, Math.PI * 2);
 			ctx.fill();
@@ -86,7 +88,7 @@
 </script>
 
 <div class="disc" role="img" aria-label={label}>
-	<canvas bind:this={canvas} width="400" height="400" aria-hidden="true"></canvas>
+	<canvas bind:this={canvas} width="600" height="600" aria-hidden="true"></canvas>
 </div>
 
 <style>

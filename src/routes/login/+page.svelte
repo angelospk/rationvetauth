@@ -11,5 +11,7 @@
 		>Επιστροφή στην Αρχική</a
 	>
 {:else}
-	<LoginComponent cl="card max-w-lg mx-auto " />
+	<div class="px-4">
+		<LoginComponent cl="card max-w-[460px] mx-auto" />
+	</div>
 {/if}

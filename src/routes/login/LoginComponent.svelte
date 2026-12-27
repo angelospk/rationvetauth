@@ -5,7 +5,6 @@
 	import SignInGoogle from '$lib/SignInGoogle.svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
-	import LoadingCircles from '$lib/Loading Circles.svelte';
 	import SignInFacebook from '$lib/SignInFacebook.svelte';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
@@ -25,117 +24,197 @@
 	let { cl = '' } = $props();
 </script>
 
-<div class="flex-col p-6 {cl}">
-	<div class="text-center">
-		<p class="mt-3 text-gray-500 text-3xl dark:text-gray-300">Σύνδεση σε λογαριασμό</p>
-	</div>
-
-	<div class="mt-8">
-		<form
-			method="POST"
-			action="?/login"
-			use:enhance={() => {
-				loading = true;
-				return async ({ result }) => {
-					loading = false;
-					try {
-						if (result.type === 'success' && result.data?.verified) {
-								await pb.collection('users').authWithPassword(username, password);
-								if (!(await syncServerSession())) throw new Error('Αποτυχία συγχρονισμού σύνδεσης');
-							te.message = 'Επιτυχής είσοδος!';
-							te.background = 'bg-green-600';
-							toastStore.trigger(te);
-							await invalidateAll();
-							await loadUserData();
-							goto('/');
-						} else if (result.type === 'success' && !result.data?.verified) {
-							showVerification = true;
-							emailVerif = (result.data as any)?.email ?? username;
-						} else if (result.type === 'failure' || result.type === 'error') {
-							const msg =
-								result.type === 'failure'
-									? (result.data as any)?.message
-									: (result.error as any)?.message;
-							te.background = 'bg-red-500';
-							te.message = msg || 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
-							toastStore.trigger(te);
-						}
-					} catch (e) {
-						console.log(e);
+<div class="login-form {cl}">
+	<h2>Σύνδεση σε λογαριασμό</h2>
+	<form
+		method="POST"
+		action="?/login"
+		use:enhance={() => {
+			loading = true;
+			return async ({ result }) => {
+				loading = false;
+				try {
+					if (result.type === 'success' && result.data?.verified) {
+						await pb.collection('users').authWithPassword(username, password);
+						if (!(await syncServerSession())) throw new Error('Αποτυχία συγχρονισμού σύνδεσης');
+						te.message = 'Επιτυχής είσοδος';
+						te.background = 'bg-green-600';
+						toastStore.trigger(te);
+						await invalidateAll();
+						await loadUserData();
+						goto('/');
+					} else if (result.type === 'success' && !result.data?.verified) {
+						showVerification = true;
+						emailVerif = (result.data as any)?.email ?? username;
+					} else if (result.type === 'failure' || result.type === 'error') {
+						const msg =
+							result.type === 'failure'
+								? (result.data as any)?.message
+								: (result.error as any)?.message;
 						te.background = 'bg-red-500';
-						te.message = 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
+						te.message = msg || 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
 						toastStore.trigger(te);
 					}
-				};
-			}}
-		>
-			<div>
-				<label for="email" class="block mb-2 text-xl text-gray-600 dark:text-gray-200 text-left"
-					>Email</label
-				>
-				<input
-					type="email"
-					bind:value={username}
-					name="email"
-					id="email"
-					placeholder="example@example.com"
-					class="block w-full px-4 py-2 mt-2 text-gray-700 placeholder-gray-400 bg-white border border-gray-200 rounded-md dark:placeholder-gray-600 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700 focus:border-blue-400 dark:focus:border-blue-400 focus:ring-blue-400 focus:outline-none focus:ring focus:ring-opacity-40"
-				/>
+				} catch (e) {
+					console.log(e);
+					te.background = 'bg-red-500';
+					te.message = 'Δεν μπόρεσε να πραγματοποιηθεί είσοδος.';
+					toastStore.trigger(te);
+				}
+			};
+		}}
+	>
+		<div class="field">
+			<label for="email">Email</label>
+			<input
+				type="email"
+				bind:value={username}
+				name="email"
+				id="email"
+				autocomplete="email"
+				placeholder="onoma@example.com"
+			/>
+		</div>
+
+		<div class="field">
+			<div class="label-row">
+				<label for="password">Κωδικός</label>
+				<a href="/forgot-password">Ξέχασες τον κωδικό;</a>
 			</div>
+			<input
+				type="password"
+				bind:value={password}
+				name="password"
+				id="password"
+				autocomplete="current-password"
+			/>
+		</div>
 
-			<div class="mt-6">
-				<div class="flex justify-between mb-2">
-					<label for="password" class="text-xl text-gray-600 dark:text-gray-200">Κωδικός</label>
-					<a
-						href="/forgot-password"
-						class="text-sm text-gray-400 focus:text-blue-500 hover:text-blue-500 hover:underline"
-						>Ξέχασες τον κωδικό;</a
-					>
-				</div>
-
-				<input
-					type="password"
-					bind:value={password}
-					name="password"
-					id="password"
-					placeholder="Κωδικός"
-					class="block w-full px-4 py-2 mt-2 text-gray-700 placeholder-gray-400 bg-white border border-gray-200 rounded-md dark:placeholder-gray-600 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700 focus:border-blue-400 dark:focus:border-blue-400 focus:ring-blue-400 focus:outline-none focus:ring focus:ring-opacity-40"
-				/>
-			</div>
-
-			<div class="mt-6">
-				{#if loading}
-					<LoadingCircles />
-				{:else}
-					<button
-						class="w-full px-4 py-2 text-xl hover:underline tracking-wide text-white transition-colors duration-200 transform bg-blue-500 rounded-md hover:bg-blue-400 focus:outline-none focus:bg-blue-400 focus:ring focus:ring-blue-300 focus:ring-opacity-50"
-					>
-						Είσοδος
-					</button>
-				{/if}
-				{#if showVerification}
-					<div class="card p-2 mt-4 bg-red-500 w-full flex flex-col">
-						<p class="">
-							Έχει σταλεί μήνυμα επιβεβαίωσης στο mail σου! Επιβεβαίωσε το email σου πριν συνδεθείς!
-						</p>
-						<button type="button" class="koumpi text-xs sm:text-base" onclick={sendVerif}
-							>Ζήτα ξανά email επιβεβαίωσης</button
-						>
-					</div>
-				{/if}
-				<hr class="my-6" />
-				<p class="mt-6 text-sm text-center text-gray-400">
-					Δεν έχεις λογαριασμό; <a
-						href="/register"
-						class="text-blue-500 focus:outline-none focus:underline hover:underline">Κάνε εγγραφή</a
-					>
+		<button class="submit" disabled={loading}>{loading ? 'Γίνεται είσοδος…' : 'Είσοδος'}</button>
+		{#if showVerification}
+			<div class="verify" role="status">
+				<p>
+					Έχει σταλεί μήνυμα επιβεβαίωσης στο mail σου. Επιβεβαίωσε το email σου πριν συνδεθείς.
 				</p>
-				<p class="my-3">ή</p>
-				<div class="flex justify-center space-x-5">
-					<SignInGoogle text={'Συνδέσου με'} />
-					<SignInFacebook text={'Συνδέσου με'} />
-				</div>
+				<button type="button" onclick={sendVerif}>Ζήτα ξανά email επιβεβαίωσης</button>
 			</div>
-		</form>
-	</div>
+		{/if}
+		<p class="or"><span>ή</span></p>
+		<div class="social">
+			<SignInGoogle text={'Συνδέσου με'} />
+			<SignInFacebook text={'Συνδέσου με'} />
+		</div>
+		<p class="signup">Δεν έχεις λογαριασμό; <a href="/register">Κάνε εγγραφή</a></p>
+	</form>
 </div>
+
+<style>
+	.login-form {
+		padding: 24px;
+		text-align: left;
+		color: var(--ink);
+		font: 15px/1.45 var(--sans);
+	}
+	h2 {
+		font: 600 20px/1.25 var(--sans);
+		letter-spacing: -0.01em;
+	}
+	form {
+		display: grid;
+		gap: 20px;
+		margin-top: 24px;
+	}
+	.field {
+		display: grid;
+		gap: 8px;
+	}
+	.label-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+	}
+	label {
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--muted);
+	}
+	input {
+		width: 100%;
+		min-height: 44px;
+		padding: 8px 12px;
+		font-size: 16px;
+		background: var(--card-2);
+		color: var(--ink);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+	}
+	input::placeholder {
+		color: var(--muted);
+		opacity: 0.7;
+	}
+	input:focus {
+		outline: none;
+		border-color: var(--blue);
+		box-shadow: 0 0 0 1px var(--blue);
+	}
+	a,
+	.verify button {
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-color: var(--muted);
+		text-underline-offset: 3px;
+	}
+	.label-row a {
+		font-size: 14px;
+	}
+	a:hover,
+	.verify button:hover {
+		text-decoration-color: currentColor;
+	}
+	.submit {
+		min-height: 48px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-weight: 600;
+		border-radius: var(--radius);
+	}
+	.submit:hover:not(:disabled) {
+		filter: brightness(1.07);
+	}
+	.submit:disabled {
+		opacity: 0.6;
+	}
+	.verify {
+		padding: 12px 16px;
+		border: 1px solid var(--red);
+		border-radius: var(--radius);
+	}
+	.verify button {
+		min-height: 44px;
+	}
+	.or {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		color: var(--muted);
+		font-size: 14px;
+	}
+	.or::before,
+	.or::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid var(--line);
+	}
+	.social {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+		gap: 12px;
+	}
+	.signup {
+		color: var(--muted);
+	}
+	.signup a {
+		color: var(--ink);
+	}
+</style>
