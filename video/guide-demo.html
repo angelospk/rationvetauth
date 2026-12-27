@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --ink:#17202b; --muted:#667085; --line:#dbe3ea; --surface:#fff; --soft:#f4f8f6; --accent:#176b5b; --mint:#b9eadc; --blue:#2f6f9f; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#edf3f1; font-family:Arial,"DejaVu Sans",sans-serif; color:var(--ink); }
+    .frame { width:100vw; height:100vh; display:grid; grid-template-rows:74px 1fr 86px; background:linear-gradient(135deg,#edf7f3,#f7f9fb 58%,#e9f1f8); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:0 62px; background:rgba(255,255,255,.92); border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:12px; font-size:26px; font-weight:800; letter-spacing:-.03em; }
+    .brand-mark { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; background:var(--accent); color:#fff; font-weight:800; }
+    .header-note { color:var(--muted); font-size:15px; }
+    main { position:relative; padding:38px 62px 24px; }
+    .scene { position:absolute; inset:38px 62px 24px; opacity:0; transform:translateY(12px); animation:show 42s linear infinite; }
+    .scene:nth-child(1){animation-delay:0s}.scene:nth-child(2){animation-delay:6s}.scene:nth-child(3){animation-delay:12s}.scene:nth-child(4){animation-delay:18s}.scene:nth-child(5){animation-delay:24s}.scene:nth-child(6){animation-delay:30s}.scene:nth-child(7){animation-delay:36s}
+    @keyframes show { 0%,2%{opacity:0;transform:translateY(12px)} 4%,13%{opacity:1;transform:none} 15%,100%{opacity:0;transform:translateY(-8px)} }
+    .hero { display:grid; place-items:center; text-align:center; height:100%; }
+    .hero h1 { margin:0 0 15px; font-size:62px; letter-spacing:-.06em; }
+    .hero p { margin:0; color:var(--accent); font-size:27px; font-weight:700; }
+    .eyebrow { color:var(--accent); font-size:14px; letter-spacing:.12em; font-weight:800; text-transform:uppercase; margin:0 0 8px; }
+    h2 { margin:0 0 18px; font-size:34px; letter-spacing:-.04em; }
+    .subtitle { color:var(--muted); font-size:18px; margin:0 0 23px; max-width:790px; line-height:1.45; }
+    .window { background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:0 18px 45px rgba(27,58,66,.13); overflow:hidden; max-width:1080px; margin:auto; }
+    .window-top { height:42px; display:flex; align-items:center; gap:7px; padding:0 16px; background:#f7fafb; border-bottom:1px solid var(--line); }
+    .dot { width:9px; height:9px; border-radius:50%; background:#c7d2d9; }.dot:first-child{background:#ef9c94}.dot:nth-child(2){background:#f4c976}.dot:nth-child(3){background:#8ac6a0}
+    .window-title { margin-left:12px; color:var(--muted); font-size:13px; }
+    .window-body { padding:24px 28px 28px; }
+    .stepbar { display:flex; gap:8px; margin-bottom:22px; }.step { border-radius:999px; padding:9px 14px; color:#7a8792; background:#f1f5f6; font-size:13px; font-weight:700; }.step.active { color:#fff; background:var(--accent); }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }.field { border:1px solid var(--line); border-radius:11px; padding:13px 15px; background:#fff; }.field label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }.field strong { font-size:17px; }.field.highlight { border-color:#70b9a6; box-shadow:0 0 0 3px rgba(112,185,166,.18); }
+    .feed-grid { display:grid; grid-template-columns:1.25fr .75fr; gap:18px; }.feed-list { border:1px solid var(--line); border-radius:12px; overflow:hidden; }.feed-row { display:flex; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--line); }.feed-row:last-child{border-bottom:0}.feed-row span{color:var(--muted)}.feed-row strong{color:var(--accent)}
+    .side-card { padding:18px; background:var(--soft); border-radius:12px; border:1px solid #cce9df; }.side-card b{display:block;margin-bottom:8px}.side-card p{margin:0;color:var(--muted);line-height:1.45;font-size:14px}
+    .button-row { display:flex; gap:10px; align-items:center; margin-top:20px; }.button { padding:12px 18px; border-radius:10px; border:1px solid var(--line); font-weight:750; font-size:14px; }.button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.button.soft{background:#f1f7f5;color:var(--accent);border-color:#c3e3da}
+    .result-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:18px; }.metric{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}.metric small{display:block;color:var(--muted);font-size:13px}.metric strong{display:block;margin-top:8px;font-size:26px}.metric.good strong{color:var(--accent)}
+    .check { display:flex; justify-content:space-between; padding:12px 14px; border-radius:9px; background:#f7faf9; margin-top:8px; }.check span{color:var(--muted)}.ok{color:var(--accent);font-weight:800}
+    .callout { padding:16px 18px; background:#fff7e8; border:1px solid #f1d59d; border-radius:12px; color:#785514; line-height:1.45; }
+    footer { display:flex; align-items:center; justify-content:space-between; padding:0 62px; background:rgba(255,255,255,.93); border-top:1px solid var(--line); }
+    .caption { max-width:840px; font-size:18px; font-weight:700; line-height:1.25; }.counter{color:var(--muted);font-size:13px;font-weight:700}.progress{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#d9e7e2}.progress::after{content:"";display:block;height:100%;background:var(--accent);transform-origin:left;animation:progress 42s linear infinite}@keyframes progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @media(max-width:850px){header,footer{padding:0 24px}main{padding:24px}.scene{inset:24px}.hero h1{font-size:46px}.window-body{padding:18px}.feed-grid,.grid2{grid-template-columns:1fr}.header-note{display:none}}
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <header><div class="brand"><div class="brand-mark">R</div>RationVet</div><div class="header-note">Οδηγός χρήσης · παράδειγμα επίδειξης</div></header>
+    <main>
+      <section class="scene hero"><div><p class="eyebrow">Σύντομη ξενάγηση</p><h1>Φτιάξε ένα σιτηρέσιο<br>με καθαρά βήματα</h1><p>Από τα στοιχεία του ζώου μέχρι τον ελεγμένο πίνακα.</p></div></section>
+      <section class="scene"><p class="eyebrow">Βήμα 1 · τρόπος σύνθεσης</p><h2>Ξεκίνα από τον τρόπο που σου ταιριάζει</h2><p class="subtitle">Για το παράδειγμα επιλέγουμε τον υπολογισμό με ανάγκες ζώου. Η χειροκίνητη σύνθεση ακολουθεί την ίδια λογική αποτελέσματος.</p><div class="window"><div class="window-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="window-title">Νέο σιτηρέσιο</span></div><div class="window-body"><div class="stepbar"><span class="step active">Υπολογισμός</span><span class="step">Χειροκίνητη σύνθεση</span></div><div class="grid2"><div class="field highlight"><label>Ζώο</label><strong>Αγελάδα γαλακτοπαραγωγής</strong></div><div class="field"><label>Στάδιο</label><strong>Μέση παραγωγή</strong></div></div></div></div></section>
+      <section class="scene"><p class="eyebrow">Βήμα 2 · στοιχεία παραδείγματος</p><h2>Συμπλήρωσε τα βασικά στοιχεία</h2><p class="subtitle">Το παράδειγμα χρησιμοποιεί ζώο 600 kg και ημερήσια παραγωγή 25 kg γάλακτος. Οι τιμές είναι ενδεικτικές για την επίδειξη.</p><div class="window"><div class="window-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="window-title">Ανάγκες και περιορισμοί</span></div><div class="window-body"><div class="grid2"><div class="field highlight"><label>Ζων βάρος</label><strong>600 kg</strong></div><div class="field highlight"><label>Παραγωγή γάλακτος</label><strong>25 kg / ημέρα</strong></div><div class="field"><label>Ελάχιστη πρωτεΐνη</label><strong>1500 g / ημέρα</strong></div><div class="field"><label>Μέγιστο αποτύπωμα</label><strong>8,0 kg CO₂-eq / kg</strong></div></div></div></div></section>
+      <section class="scene"><p class="eyebrow">Βήμα 3 · τροφές</p><h2>Διάλεξε τις τροφές του μείγματος</h2><p class="subtitle">Πρόσθεσε τις διαθέσιμες τροφές και έλεγξε ότι υπάρχουν τιμή, θρεπτικά στοιχεία και αποτύπωμα.</p><div class="window"><div class="window-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="window-title">Τροφές στο μείγμα</span></div><div class="window-body"><div class="feed-grid"><div class="feed-list"><div class="feed-row"><span>Ενσίρωμα καλαμποκιού</span><strong>0,22 €/kg</strong></div><div class="feed-row"><span>Σανός μηδικής</span><strong>0,18 €/kg</strong></div><div class="feed-row"><span>Κριθάρι</span><strong>0,31 €/kg</strong></div><div class="feed-row"><span>Σογιάλευρο</span><strong>0,52 €/kg</strong></div></div><div class="side-card"><b>Έλεγχος δεδομένων</b><p>Όλες οι επιλεγμένες τροφές έχουν τιμή και θρεπτικά στοιχεία. Μπορείς να προσθέσεις ή να αφαιρέσεις γραμμές πριν τον υπολογισμό.</p></div></div><div class="button-row"><span class="button soft">+ Πρόσθεσε τροφή</span><span class="button">Ρυθμίσεις πίνακα</span></div></div></div></section>
+      <section class="scene"><p class="eyebrow">Βήμα 4 · υπολογισμός</p><h2>Πάτησε «Βρες το μείγμα»</h2><p class="subtitle">Ο solver συγκρίνει τις διαθέσιμες ποσότητες και ψάχνει λύση που καλύπτει τις απαιτήσεις με το χαμηλότερο κόστος.</p><div class="window"><div class="window-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="window-title">Έτοιμο για υπολογισμό</span></div><div class="window-body"><div class="grid2"><div class="field"><label>Τροφές</label><strong>4 επιλεγμένες</strong></div><div class="field"><label>Απαιτήσεις</label><strong>6 ενεργές</strong></div></div><div class="button-row"><span class="button primary">Βρες το φθηνότερο μείγμα</span><span class="button">Σύγκρινε αποτύπωμα</span></div></div></div></section>
+      <section class="scene"><p class="eyebrow">Βήμα 5 · αποτέλεσμα</p><h2>Διάβασε τη λύση πριν την αποθηκεύσεις</h2><p class="subtitle">Η κοινή σύνοψη δείχνει τα βασικά μεγέθη και τον έλεγχο κάθε απαίτησης.</p><div class="window"><div class="window-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="window-title">Αποτέλεσμα υπολογισμού</span></div><div class="window-body"><div class="result-grid"><div class="metric good"><small>Κόστος</small><strong>0,29 €/kg</strong></div><div class="metric good"><small>Αποτύπωμα</small><strong>6,8 kg CO₂-eq/kg</strong></div><div class="metric"><small>Συνολικό βάρος</small><strong>21,4 kg</strong></div></div><div class="check"><span>Ακατέργαστη πρωτεΐνη</span><b class="ok">✓ Καλύπτεται</b></div><div class="check"><span>Μέγιστο αποτύπωμα</span><b class="ok">✓ Εντός ορίου</b></div></div></div></section>
+      <section class="scene"><p class="eyebrow">Βήμα 6 · αποθήκευση</p><h2>Κράτησε την έκδοση που ελέγχεις</h2><p class="subtitle">Αποθήκευσε, εκτύπωσε ή συνέχισε χειροκίνητα. Οι ίδιες βασικές πληροφορίες μένουν μαζί με το σιτηρέσιο.</p><div class="window"><div class="window-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="window-title">Ενέργειες αποτελέσματος</span></div><div class="window-body"><div class="button-row"><span class="button primary">Αποθήκευση</span><span class="button soft">Συνέχισε χειροκίνητα</span><span class="button">Εκτύπωση</span></div><div class="callout" style="margin-top:20px"><b>Σημαντικό</b><br>Οι τιμές είναι υπολογιστική εκτίμηση. Έλεγξε τα δεδομένα με τον κτηνίατρο ή τον διατροφολόγο σου πριν από τη χρήση.</div></div></div></section>
+      <div class="progress"></div>
+    </main>
+    <footer><div class="caption">Παράδειγμα χρήσης · οι αριθμοί είναι ενδεικτικοί</div><div class="counter">RationVet · 6 βήματα</div></footer>
+  </div>
+</body>
+</html>

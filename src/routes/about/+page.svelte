@@ -25,9 +25,9 @@
 		<div>
 			<p class="eyebrow">Σύντομη ξενάγηση</p>
 			<h3>Πώς φτιάχνεις ένα σιτηρέσιο</h3>
-			<p>Δες τα βασικά βήματα σε 20 δευτερόλεπτα. Το βίντεο έχει ελληνικούς υπότιτλους και δεν ξεκινά μόνο του.</p>
+			<p>Δες ένα πλήρες παράδειγμα σε 43 δευτερόλεπτα. Το βίντεο έχει ελληνικούς υπότιτλους και δεν ξεκινά μόνο του.</p>
 		</div>
-		<video controls preload="none" poster="/figures/ration-context.svg" aria-label="Πώς λειτουργεί το RationVet">
+		<video controls preload="none" poster="/video/how-rationvet-works-poster.jpg" aria-label="Πώς λειτουργεί το RationVet">
 			<source src="/video/how-rationvet-works.mp4" type="video/mp4" />
 			<track kind="captions" srclang="el" label="Ελληνικά" src="/video/how-rationvet-works.vtt" default />
 			Το πρόγραμμα περιήγησης δεν υποστηρίζει βίντεο. <a href="/video/how-rationvet-works.txt">Διάβασε το κείμενο.</a>
