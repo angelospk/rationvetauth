@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { popup } from '@skeletonlabs/skeleton';
 	import type { PopupSettings } from '@skeletonlabs/skeleton';
-	import { SlideToggle } from '@skeletonlabs/skeleton';
 	import { authState, pb } from '$lib/pocketbase.svelte';
 	import type { Feed, TableState, Column, State } from './stores/types';
 	import { onMount } from 'svelte';
@@ -27,7 +26,7 @@
 		target: 'optionsClick',
 		placement: 'top'
 	};
-	
+
 	let {
 		linear = false,
 		ratiosSelected = $bindable(false),
@@ -35,7 +34,12 @@
 		selected = $bindable([]),
 		columns = $bindable([]),
 		totalWeight = $bindable(100),
-		ration = $bindable({totalWeight:0, producerName:"",rationName:"" ,tableState:{selfeeds: [], extraCols: [] }}),
+		ration = $bindable({
+			totalWeight: 0,
+			producerName: '',
+			rationName: '',
+			tableState: { selfeeds: [], extraCols: [] }
+		}),
 		requirements = {},
 		metrics = [],
 		feeds = [],
@@ -51,19 +55,21 @@
 		tableOptions.displayPercentage.visible = !linear;
 	});
 
-	let certain = $derived(linear
-		? [
-				'Title',
-				'weight',
-				'DryMatter',
-				'Fat',
-				'CrudeFiber',
-				'CrudeProtein',
-				'Ash',
-				'Calcium',
-				'Phosphorus'
-		  ]
-			: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein']);
+	let certain = $derived(
+		linear
+			? [
+					'Title',
+					'weight',
+					'DryMatter',
+					'Fat',
+					'CrudeFiber',
+					'CrudeProtein',
+					'Ash',
+					'Calcium',
+					'Phosphorus'
+				]
+			: ['Title', 'weight', 'DryMatter', 'Fat', 'CrudeFiber', 'CrudeProtein']
+	);
 
 	let totals = $derived.by(() => {
 		const emptySum: Record<string, number> = {};
@@ -196,7 +202,10 @@
 
 <!-- Table for feedstuff entry -->
 <div class="tbtns flex space-x-5 md:space-x-10 justify-center print:hidden">
-	<button aria-label="Βοήθεια για τον πίνακα" class="table-tool shadow-xl rounded-full my-3 stroke-red-500 fill-red-500" use:popup={popupClick}
+	<button
+		aria-label="Βοήθεια για τον πίνακα"
+		class="table-tool shadow-xl rounded-full my-3 stroke-red-500 fill-red-500"
+		use:popup={popupClick}
 		><svg
 			class="w-8 h-8 stroke-current"
 			aria-hidden="true"
@@ -213,7 +222,7 @@
 		</svg></button
 	>
 	<button
-    aria-label="Ρυθμίσεις πίνακα"
+		aria-label="Ρυθμίσεις πίνακα"
 		class="table-tool btn-sm rounded-full my-3 optbtn"
 		use:popup={optionsClick}
 		><svg
@@ -234,46 +243,36 @@
 </div>
 <div class="card p-4 variant-filled-secondary z-10" data-popup="optionsClick">
 	<div class="table-options-heading"><strong>Ρυθμίσεις πίνακα</strong></div>
-	<p class="table-options-help">Διάλεξε τι θα φαίνεται στον πίνακα. Οι αλλαγές εφαρμόζονται αμέσως.</p>
+	<p class="table-options-help">
+		Διάλεξε τι θα φαίνεται στον πίνακα. Οι αλλαγές εφαρμόζονται αμέσως.
+	</p>
 	<ol>
 		<li>
-			<SlideToggle
-				name="ratio-mode"
-				active="bg-primary-500"
-				size="sm"
-				bind:checked={ratiosSelected}
-			>
-				Βάρη &lt; &gt; Αναλογίες</SlideToggle
+			<label class="toggle-row"
+				><input type="checkbox" bind:checked={ratiosSelected} /><span
+					><strong>Τρόπος ποσότητας</strong><small>Εναλλαγή μεταξύ κιλών και αναλογιών</small></span
+				></label
 			>
 		</li>
 		<li>
-			<SlideToggle
-				name="show-units"
-				active="bg-primary-500"
-				size="sm"
-				bind:checked={tableOptions.displayUnits.visible}
-			>
-				{tableOptions.displayUnits.label}</SlideToggle
+			<label class="toggle-row"
+				><input type="checkbox" bind:checked={tableOptions.displayUnits.visible} /><span
+					><strong>Μονάδες</strong><small>Εμφάνιση kg, % και μονάδων θρεπτικών</small></span
+				></label
 			>
 		</li>
 		<li>
-			<SlideToggle
-				name="show-percentage"
-				active="bg-primary-500"
-				size="sm"
-				bind:checked={tableOptions.displayPercentage.visible}
-			>
-				{tableOptions.displayPercentage.label}</SlideToggle
+			<label class="toggle-row"
+				><input type="checkbox" bind:checked={tableOptions.displayPercentage.visible} /><span
+					><strong>Ποσοστό</strong><small>Εμφάνιση ποσοστού θρεπτικών στο σύνολο</small></span
+				></label
 			>
 		</li>
 		<li>
-			<SlideToggle
-				name="show-dm-percentage"
-				active="bg-primary-500"
-				size="sm"
-				bind:checked={tableOptions.displayDMPercentage.visible}
-			>
-				{tableOptions.displayDMPercentage.label}</SlideToggle
+			<label class="toggle-row"
+				><input type="checkbox" bind:checked={tableOptions.displayDMPercentage.visible} /><span
+					><strong>Ποσοστό ανά ΞΟ</strong><small>Εμφάνιση ποσοστού ανά ξηρά ουσία</small></span
+				></label
 			>
 		</li>
 	</ol>
@@ -301,7 +300,7 @@
 
 <div class="overflow-x-auto rounded-md">
 	<table
-		in:blur={{ amount:3, duration: 300 }}
+		in:blur={{ amount: 3, duration: 300 }}
 		class="rtable w-full"
 		title={authState.user
 			? 'Πίνακας Σιτηρεσίου'
@@ -371,8 +370,7 @@
 		<!-- Table body -->
 		<tbody>
 			{#each selected as feed, i}
-				<tr in:fly={{x:350, duration:200}} class="">
-					
+				<tr in:fly={{ x: 350, duration: 200 }} class="">
 					{#if linear}
 						<td>
 							<input type="number" bind:value={feed.price} step="0.5" min="0" />
@@ -395,7 +393,7 @@
 										/>
 									</div>
 									<button
-                    aria-label="Increase Ratio"
+										aria-label="Increase Ratio"
 										class={totalRatio.weight != 100 ? 'block hover:cursor-pointer' : 'hidden'}
 										onclick={() => {
 											feed.ratio += 100 - totalRatio.weight;
@@ -423,12 +421,10 @@
 									onchange={formatRatios}
 								/>
 							{/if}
+						{:else if ratiosSelected}
+							<p>{feed.ratio}</p>
 						{:else}
-							{#if ratiosSelected}
-								<p>{feed.ratio}</p>
-							{:else}
-								<p>{feed.weight}</p>
-							{/if}
+							<p>{feed.weight}</p>
 						{/if}</td
 					>
 
@@ -471,7 +467,7 @@
 					{#each columns as column}
 						{#if column.Title != 'Title' && column.Title != 'weight'}
 							{#if column.units == 'g/kg'}
-								<td  class="font-bold">{formatNumber((100 * sum[column.Title]) / sum.DryMatter)}</td>
+								<td class="font-bold">{formatNumber((100 * sum[column.Title]) / sum.DryMatter)}</td>
 							{:else}
 								<td></td>
 							{/if}
@@ -519,9 +515,9 @@
 			{:else}
 				<tr>
 					{#if linear}
-					{#key selected}	
-					<td class=" w-min">{formatNumber(sum.price) || ''}</td>
-					{/key}
+						{#key selected}
+							<td class=" w-min">{formatNumber(sum.price) || ''}</td>
+						{/key}
 					{/if}
 					<td class=" w-min">Σύνολο</td>
 
@@ -575,6 +571,37 @@
 		margin: 0 0 8px;
 		max-width: 28rem;
 	}
+
+	.toggle-row {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.toggle-row input {
+		width: 18px;
+		height: 18px;
+		min-height: 18px;
+		margin-top: 2px;
+		accent-color: var(--accent);
+		flex: none;
+	}
+	.toggle-row span {
+		display: grid;
+		gap: 2px;
+	}
+	.toggle-row strong {
+		color: var(--ink);
+		font-size: 14px;
+		font-weight: 650;
+	}
+	.toggle-row small {
+		color: var(--muted);
+		font-size: 12px;
+		line-height: 1.3;
+	}
+
 	[data-popup='optionsClick'] ol {
 		display: grid;
 		gap: 8px;

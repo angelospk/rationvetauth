@@ -46,7 +46,7 @@
 	role="img"
 	aria-label="Καμπύλη κόστους και αποτυπώματος: {points.length} βέλτιστες λύσεις"
 >
-	<text x="6" y="11">€/kg</text>
+	<text x="6" y="11">Κόστος €/kg</text>
 	{#each ticksY as v}
 		<path d="M{L} {y(v)}H{R}" stroke="var(--line)" />
 		<text x={L - 6} y={y(v) + 4} text-anchor="end">{nf(v, 3)}</text>
@@ -54,7 +54,7 @@
 	{#each ticksX as v}
 		<text x={x(v)} y={B + 16} text-anchor="middle">{nf(v, 2)}</text>
 	{/each}
-	<text x={(L + R) / 2} y={H - 8} text-anchor="middle">Αποτύπωμα (kg CO₂-eq/kg μείγματος)</text>
+	<text x={(L + R) / 2} y={H - 8} text-anchor="middle">Αποτύπωμα (kg CO₂-eq/kg)</text>
 	<polyline
 		points={points.map((p) => `${x(p.footprint)},${y(p.costPerKg)}`).join(' ')}
 		fill="none"
@@ -73,7 +73,11 @@
 			stroke-width="1.5"
 			role="button"
 			tabindex="0"
-			aria-label="Λύση {i + 1}"
+			aria-label={p === cheapest
+				? 'Φθηνότερο μείγμα'
+				: p === greenest
+					? 'Μείγμα με χαμηλότερο αποτύπωμα'
+					: `Λύση ${i + 1}`}
 			onclick={() => onpick?.(p)}
 			onkeydown={(e) => {
 				if (e.key === 'Enter' || e.key === ' ') {
@@ -83,7 +87,10 @@
 			}}
 			style="cursor:pointer"
 		>
-			<title>{nf(p.footprint, 3)} kg CO₂-eq/kg · {nf(p.costPerKg, 3)} €/kg</title>
+			<title
+				>{p === cheapest ? 'Φθηνότερο' : p === greenest ? 'Χαμηλότερο αποτύπωμα' : `Λύση ${i + 1}`} ·
+				{nf(p.footprint, 3)} kg CO₂-eq/kg · {nf(p.costPerKg, 3)} €/kg</title
+			>
 		</circle>
 	{/each}
 	{#if current}

@@ -18,14 +18,20 @@
 			<li><b>Ελάχιστο κόστος</b> → το αποτύπωμά του είναι το F<sub>max</sub></li>
 			<li><b>Ελάχιστο αποτύπωμα</b> → το χαμηλότερο εφικτό F<sub>min</sub></li>
 			<li>
-				Για k = 0 … N: <span class="formula">ε<sub>k</sub> = F<sub>max</sub> − k·(F<sub>max</sub> − F<sub>min</sub>)/N</span>
+				Για k = 0 … N: <span class="formula"
+					>ε<sub>k</sub> = F<sub>max</sub> − k·(F<sub>max</sub> − F<sub>min</sub>)/N</span
+				>
 			</li>
 			<li><b>Ελάχιστο κόστος</b> με F(x) ≤ ε<sub>k</sub> και όλες τις απαιτήσεις</li>
 		</ol>
 	</div>
 	<div class="chartcol">
 		<p class="tag">β · Καμπύλη κόστους–αποτυπώματος</p>
-		<svg viewBox="0 0 360 214" role="img" aria-label="Σχηματική καμπύλη Pareto κόστους και αποτυπώματος με 9 σημεία">
+		<svg
+			viewBox="0 0 360 214"
+			role="img"
+			aria-label="Σχηματική καμπύλη Pareto κόστους και αποτυπώματος με 9 σημεία"
+		>
 			<path d="M40 14 V182 H350" class="axis" />
 			<path d="M{X0} 182 V{pts[N].y} H40 M{X1} 182 V{pts[0].y}" class="guide" />
 			<polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} class="curve" />
@@ -38,12 +44,14 @@
 				/>
 			{/each}
 			<text x={X0 + 10} y={pts[N].y + 4}>ελάχιστο αποτύπωμα</text>
-			<text x={pts[KNEE].x - 8} y={pts[KNEE].y + 20} text-anchor="end">γόνατο</text>
+			<text x={pts[KNEE].x - 8} y={pts[KNEE].y + 20} text-anchor="end">σημείο συμβιβασμού</text>
 			<text x={X1} y={pts[0].y - 22} text-anchor="end">ελάχιστο κόστος</text>
 			<text x={X0} y="198" text-anchor="middle">F<tspan dy="3" font-size="9">min</tspan></text>
 			<text x={X1} y="198" text-anchor="middle">F<tspan dy="3" font-size="9">max</tspan></text>
 			<text x="195" y="212" text-anchor="middle" class="title">Αποτύπωμα F(x)</text>
-			<text x="14" y="98" text-anchor="middle" class="title" transform="rotate(-90 14 98)">Κόστος C(x)</text>
+			<text x="14" y="98" text-anchor="middle" class="title" transform="rotate(-90 14 98)"
+				>Κόστος C(x)</text
+			>
 		</svg>
 	</div>
 	<figcaption>Σχήμα 1. Η μέθοδος ε-περιορισμού [3], σχηματικά με N = 8 διαστήματα.</figcaption>

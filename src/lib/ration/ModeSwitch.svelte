@@ -1,15 +1,25 @@
 <script lang="ts">
 	// Two ways to build the same ration; this switch sits at the top of both pages.
-	let { current }: { current: 'auto' | 'manual' } = $props();
+	let { current, onbeforechange }: { current: 'auto' | 'manual'; onbeforechange?: () => void } =
+		$props();
 	const modes = [
-		{ id: 'auto', href: '/newration/linear', title: 'Υπολογισμός', note: 'βρίσκει το φθηνότερο μείγμα' },
+		{
+			id: 'auto',
+			href: '/newration/linear',
+			title: 'Υπολογισμός',
+			note: 'βρίσκει το φθηνότερο μείγμα'
+		},
 		{ id: 'manual', href: '/newration', title: 'Χειροκίνητη σύνθεση', note: 'βάζεις εσύ τα κιλά' }
 	] as const;
 </script>
 
 <nav class="modes" aria-label="Τρόπος σύνθεσης">
 	{#each modes as m}
-		<a href={m.href} aria-current={current === m.id ? 'page' : undefined}>
+		<a
+			href={m.href}
+			onclick={() => onbeforechange?.()}
+			aria-current={current === m.id ? 'page' : undefined}
+		>
 			<b>{m.title}</b><span>{m.note}</span>
 		</a>
 	{/each}

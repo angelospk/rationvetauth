@@ -19,8 +19,32 @@
 	let rationName = $state('');
 	let producerName = $state(authState.user?.name || '');
 	let currentDate = $state<string>(new Date().toISOString().split('T')[0]);
+	function saveManualDraft() {
+		try {
+			sessionStorage.setItem(
+				'rv.manual-draft',
+				JSON.stringify({ currentState, rationName, producerName, currentDate })
+			);
+		} catch {
+			/* ignore */
+		}
+	}
+	function restoreManualDraft() {
+		try {
+			const raw = sessionStorage.getItem('rv.manual-draft');
+			if (!raw) return;
+			const d = JSON.parse(raw);
+			currentState = d.currentState ?? currentState;
+			rationName = d.rationName ?? '';
+			producerName = d.producerName ?? producerName;
+			currentDate = d.currentDate ?? currentDate;
+		} catch {
+			/* ignore */
+		}
+	}
 
 	onMount(() => {
+		restoreManualDraft();
 		// A mix handed over from the automatic page ("Συνέχισε χειροκίνητα"), read once.
 		try {
 			const raw = sessionStorage.getItem('rv.handoff');
@@ -56,16 +80,14 @@
 <div class="hide-scrollbar">
 	<div class="mtitle print:hidden">
 		<h1>Νέο σιτηρέσιο</h1>
-		<ModeSwitch current="manual" />
+		<ModeSwitch current="manual" onbeforechange={saveManualDraft} />
 	</div>
 	<form id="FeedRationForm" onsubmit={(e) => e.preventDefault()}>
 		<div class="step print:hidden">
 			<h2>Στοιχεία σιτηρεσίου</h2>
 		</div>
 
-		<div class="info">
-			Τα στοιχεία αυτά εμφανίζονται στην αποθήκευση και στην εκτύπωση.
-		</div>
+		<div class="info">Τα στοιχεία αυτά εμφανίζονται στην αποθήκευση και στην εκτύπωση.</div>
 		<RationInfo bind:rationName bind:producerName bind:currentDate editable={true} />
 		<!-- <GeneralInfo bind:rationName={rationName} bind:producerName={producerName} bind:currentDate /> -->
 
@@ -92,7 +114,7 @@
 		</div>
 		<AccordionSaveShare bind:currentState bind:currentDate></AccordionSaveShare>
 	</form>
-	<hr class="my-3" />
+	<hr class="my-3 print:hidden" />
 	<p class="srcnote print:hidden">
 		1. Πηγή Δημόσιων Τροφών: Π. Φλώρου-Πανέρη, Ε. Χρηστάκη, και Η. Γιάννενας, Ζωοτροϕές και
 		καταρτισµός σιτηρεσίων. Θεσσαλονίκη: Τζίολα, 2013

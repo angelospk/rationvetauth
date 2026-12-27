@@ -18,6 +18,7 @@
 	import { getGlpk } from '$lib/ration/glpk';
 	import { footprintOf } from '$lib/ration/footprint';
 	import { parseNum, templateRequirements, buildSavedState } from '$lib/ration/workspace';
+	import { guidanceForFeed } from '$lib/ration/feedGuidance';
 	import ParetoChart from '$lib/ration/ParetoChart.svelte';
 	import MixDisc, { MIX_COLORS } from '$lib/ration/MixDisc.svelte';
 	import References from '$lib/ration/References.svelte';
@@ -27,7 +28,11 @@
 
 	let { data } = $props();
 	const toastStore = getToastStore();
-	const ANIMALS: Record<string, string> = { poultry: 'Πουλερικά', swine: 'Χοίροι', custom: 'Δικές μου απαιτήσεις' };
+	const ANIMALS: Record<string, string> = {
+		poultry: 'Πουλερικά',
+		swine: 'Χοίροι',
+		custom: 'Δικές μου απαιτήσεις'
+	};
 	const TYPES: [string, string][] = [
 		['>', '≥ ελάχιστο'],
 		['<', '≤ μέγιστο'],
@@ -38,7 +43,15 @@
 	const OP: Record<string, string> = { '>': '≥', '<': '≤', '=': '=', '-': '' };
 
 	type ReqRow = { Title: string; type: string; value: string; top: string };
-	type Row = { key: string; feed: Feed; user: boolean; price: string; low: string; high: string; fp: string };
+	type Row = {
+		key: string;
+		feed: Feed;
+		user: boolean;
+		price: string;
+		low: string;
+		high: string;
+		fp: string;
+	};
 
 	let animal = $state('poultry');
 	let category = $state('');
@@ -65,6 +78,10 @@
 	let examLock = $derived(Boolean(data?.examLock));
 	let resultEl: HTMLElement | undefined = $state();
 	let tab = $state<'feeds' | 'reqs'>('feeds');
+	let guidanceDismissed = $state<string[]>([]);
+	let savedRequirementNames = $state<string[]>([]);
+	let selectedSavedRequirement = $state('');
+	let draftReady = $state(false);
 
 	const nf = (n: number, d = 2) =>
 		n.toLocaleString('el-GR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -178,10 +195,96 @@
 		JSON.stringify([batch, reqRows, rows.map((r) => [r.key, r.price, r.low, r.high, r.fp])])
 	);
 	let inputsKey = $derived(
-		JSON.stringify([batch, capText, reqRows, rows.map((r) => [r.key, r.price, r.low, r.high, r.fp])])
+		JSON.stringify([
+			batch,
+			capText,
+			reqRows,
+			rows.map((r) => [r.key, r.price, r.low, r.high, r.fp])
+		])
 	);
 	let stale = $derived(result !== null && inputsKey !== solvedKey);
 	let missingFp = $derived(rows.filter((r) => parseNum(r.fp) === null).map((r) => r.feed.Title));
+	let suggestions = $derived(
+		rows
+			.map((r) => ({ row: r, guidance: guidanceForFeed(r.feed) }))
+			.filter(
+				(s) => !guidanceDismissed.includes(s.row.key) && (s.row.low === '' || s.row.high === '')
+			)
+	);
+
+	function saveAutoDraft() {
+		try {
+			sessionStorage.setItem(
+				'rv.auto-draft',
+				JSON.stringify({
+					animal,
+					category,
+					stage,
+					reqRows,
+					ignored,
+					batch,
+					rows,
+					capText,
+					rationName,
+					producerName,
+					date,
+					tab
+				})
+			);
+		} catch {
+			/* storage unavailable */
+		}
+	}
+	function restoreAutoDraft() {
+		try {
+			const raw = sessionStorage.getItem('rv.auto-draft');
+			if (!raw) {
+				draftReady = true;
+				return;
+			}
+			const d = JSON.parse(raw);
+			animal = d.animal ?? animal;
+			category = d.category ?? '';
+			stage = d.stage ?? '';
+			reqRows = d.reqRows ?? [];
+			ignored = d.ignored ?? [];
+			batch = d.batch ?? batch;
+			rows = d.rows ?? [];
+			capText = d.capText ?? '';
+			rationName = d.rationName ?? '';
+			producerName = d.producerName ?? producerName;
+			date = d.date ?? date;
+			tab = d.tab ?? tab;
+		} catch {
+			/* ignore an old or broken draft */
+		}
+		draftReady = true;
+	}
+	function saveRequirements() {
+		const name = window.prompt('Όνομα για αυτές τις απαιτήσεις');
+		if (!name?.trim() || reqRows.length === 0) return;
+		try {
+			const all = JSON.parse(localStorage.getItem('rv.requirement-presets') || '{}');
+			all[name.trim()] = reqRows;
+			localStorage.setItem('rv.requirement-presets', JSON.stringify(all));
+			savedRequirementNames = Object.keys(all);
+			toastStore.trigger({ message: 'Οι απαιτήσεις αποθηκεύτηκαν.', background: 'bg-green-700' });
+		} catch {
+			message = 'Δεν μπόρεσαν να αποθηκευτούν οι απαιτήσεις.';
+		}
+	}
+	function loadRequirements(name: string) {
+		try {
+			const all = JSON.parse(localStorage.getItem('rv.requirement-presets') || '{}');
+			reqRows = all[name] ?? reqRows;
+		} catch {
+			/* ignore */
+		}
+	}
+
+	$effect(() => {
+		if (typeof window !== 'undefined' && draftReady) saveAutoDraft();
+	});
 
 	function readInputs() {
 		const W = parseNum(batch);
@@ -196,7 +299,8 @@
 				return `Γράψε άνω όριο για το εύρος της απαίτησης «${label(r.Title)}».`;
 			requirements.push({ Title: r.Title, type: r.type, value, topValue: top ?? undefined });
 		}
-		if (requirements.length === 0) return 'Διάλεξε ζώο και στάδιο ή πρόσθεσε τουλάχιστον μία απαίτηση.';
+		if (requirements.length === 0)
+			return 'Διάλεξε ζώο και στάδιο ή πρόσθεσε τουλάχιστον μία απαίτηση.';
 		const feedBounds: FeedBound[] = [];
 		for (const [i, r] of rows.entries()) {
 			if (r.low.trim() === '' && r.high.trim() === '') continue;
@@ -209,7 +313,8 @@
 		const negative = rows.find((r) => (parseNum(r.fp) ?? 0) < 0);
 		if (negative) return `Το αποτύπωμα για «${negative.feed.Title}» δεν μπορεί να είναι αρνητικό.`;
 		const cap = capText.trim() === '' ? undefined : parseNum(capText);
-		if (cap === null || (cap !== undefined && cap < 0)) return 'Το μέγιστο αποτύπωμα πρέπει να είναι αριθμός.';
+		if (cap === null || (cap !== undefined && cap < 0))
+			return 'Το μέγιστο αποτύπωμα πρέπει να είναι αριθμός.';
 		const feeds: FeedInput[] = rows.map((r) => ({
 			...$state.snapshot(r.feed),
 			price: parseNum(r.price) ?? NaN,
@@ -263,12 +368,7 @@
 					pareto = [];
 					cachedParetoKey = '';
 					paretoBusy = true;
-					const pf = await paretoFront(
-						glpk,
-						base,
-						8,
-						input.cap === undefined ? res : undefined
-					);
+					const pf = await paretoFront(glpk, base, 8, input.cap === undefined ? res : undefined);
 					if (seq !== solveSeq) return;
 					if (pf.status === 'optimal') {
 						pareto = pf.points;
@@ -302,13 +402,21 @@
 	let mix = $derived(
 		optimal
 			? solvedRows
-					.map((r, i) => ({ name: r.feed.Title ?? '', kg: optimal!.amounts[i], color: MIX_COLORS[i % MIX_COLORS.length] }))
+					.map((r, i) => ({
+						name: r.feed.Title ?? '',
+						kg: optimal!.amounts[i],
+						color: MIX_COLORS[i % MIX_COLORS.length]
+					}))
 					.filter((m) => m.kg > 1e-6)
 					.sort((a, b) => b.kg - a.kg)
 			: []
 	);
 	let selection = $derived(
-		animal === 'custom' ? 'Δικές μου απαιτήσεις' : stage ? `${category.split(' / ')[0]} · ${stage}` : ''
+		animal === 'custom'
+			? 'Δικές μου απαιτήσεις'
+			: stage
+				? `${category.split(' / ')[0]} · ${stage}`
+				: ''
 	);
 	let passed = $derived(optimal ? optimal.checks.filter((c) => c.ok).length : 0);
 	let capValue = $derived(parseNum(capText));
@@ -317,7 +425,8 @@
 	let trade = $derived.by(() => {
 		if (!optimal || !cheapest || optimal.footprint === null || pareto.length < 2) return '';
 		const extra = optimal.cost - cheapest.cost;
-		if (extra < 0.005) return 'Αυτή είναι η φθηνότερη λύση. Πάτα ένα σημείο για πιο «πράσινο» μείγμα.';
+		if (extra < 0.005)
+			return 'Αυτή είναι η φθηνότερη λύση. Πάτα ένα σημείο για πιο «πράσινο» μείγμα.';
 		const cut = 100 * (1 - optimal.footprint / cheapest.footprint);
 		return `Με ${nf(extra)} € επιπλέον ανά παρτίδα (+${nf((100 * extra) / cheapest.cost, 1)}%), το αποτύπωμα πέφτει κατά ${nf(cut, 1)}% σε σχέση με τη φθηνότερη λύση.`;
 	});
@@ -334,7 +443,12 @@
 				footprint: parseNum(r.fp),
 				amount: optimal!.amounts[i]
 			})),
-			requirements: optimal!.checks.map((c) => ({ Title: c.Title, type: c.type, value: c.target, topValue: c.topValue })),
+			requirements: optimal!.checks.map((c) => ({
+				Title: c.Title,
+				type: c.type,
+				value: c.target,
+				topValue: c.topValue
+			})),
 			costPerKg: optimal!.costPerKg,
 			footprint: optimal!.footprint
 		});
@@ -346,7 +460,8 @@
 		try {
 			sessionStorage.setItem('rv.handoff', JSON.stringify(savedState()));
 		} catch {
-			message = 'Ο φυλλομετρητής δεν επιτρέπει τη μεταφορά. Αποθήκευσε το σιτηρέσιο και άνοιξέ το από «Σιτηρέσια μου».';
+			message =
+				'Ο φυλλομετρητής δεν επιτρέπει τη μεταφορά. Αποθήκευσε το σιτηρέσιο και άνοιξέ το από «Σιτηρέσια μου».';
 			return;
 		}
 		goto('/newration');
@@ -372,6 +487,14 @@
 	}
 
 	onMount(() => {
+		restoreAutoDraft();
+		try {
+			savedRequirementNames = Object.keys(
+				JSON.parse(localStorage.getItem('rv.requirement-presets') || '{}')
+			);
+		} catch {
+			savedRequirementNames = [];
+		}
 		const warm = () => void getGlpk().catch(() => {});
 		let idleId: number | undefined;
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -389,6 +512,7 @@
 		};
 	});
 </script>
+
 <svelte:head><title>Νέο σιτηρέσιο · Σιτηρέσια</title></svelte:head>
 
 <div class="ws">
@@ -441,7 +565,9 @@
 						>Στάδιο
 						<select bind:value={stage} onchange={loadTemplate} disabled={!category}>
 							<option value="">Διάλεξε</option>
-							{#each stages as st}<option value={st}>{st}{category.includes('εβδ') ? ' εβδ.' : ''}</option>{/each}
+							{#each stages as st}<option value={st}
+									>{st}{category.includes('εβδ') ? ' εβδ.' : ''}</option
+								>{/each}
 						</select>
 					</label>
 				{/if}
@@ -455,8 +581,12 @@
 			{/if}
 
 			<div class="tabs" role="tablist" aria-label="Είσοδοι">
-				<button role="tab" aria-selected={tab === 'feeds'} onclick={() => (tab = 'feeds')}>Τροφές <span>{rows.length}</span></button>
-				<button role="tab" aria-selected={tab === 'reqs'} onclick={() => (tab = 'reqs')}>Απαιτήσεις <span>{activeReqs}</span></button>
+				<button role="tab" aria-selected={tab === 'feeds'} onclick={() => (tab = 'feeds')}
+					>Τροφές <span>{rows.length}</span></button
+				>
+				<button role="tab" aria-selected={tab === 'reqs'} onclick={() => (tab = 'reqs')}
+					>Απαιτήσεις <span>{activeReqs}</span></button
+				>
 			</div>
 
 			{#if tab === 'feeds'}
@@ -465,13 +595,17 @@
 						class="search"
 						type="search"
 						bind:value={query}
-						placeholder="Αναζήτηση στις {appState.feeds.length} τροφές{authState.user ? ' και στις δικές μου' : ''}"
+						placeholder="Αναζήτηση στις {appState.feeds.length} τροφές{authState.user
+							? ' και στις δικές μου'
+							: ''}"
 						aria-label="Αναζήτηση τροφής"
 					/>
 					{#if query.trim()}
 						<div class="matches">
 							{#each matches as m}
-								<button onclick={() => addFeed(m.f, m.user)}>＋ {m.f.Title}{#if m.user}<small> · δική μου</small>{/if}</button>
+								<button onclick={() => addFeed(m.f, m.user)}
+									>＋ {m.f.Title}{#if m.user}<small> · δική μου</small>{/if}</button
+								>
 							{:else}
 								<small>Δεν βρέθηκε τροφή.</small>
 							{/each}
@@ -486,16 +620,85 @@
 					{:else}
 						<div class="feeds">
 							<div class="fhead" aria-hidden="true">
-								<span>Τροφή</span><span>€/kg</span><span>Ελάχ. %</span><span>Μέγ. %</span><span>CO₂-eq<sup>¹</sup></span><span></span>
+								<span>Τροφή</span><span>€/kg</span><span>Ελάχ. %</span><span>Μέγ. %</span><span
+									>CO₂-eq<sup>¹</sup></span
+								><span></span>
 							</div>
 							{#each rows as r, i (r.key)}
 								<div class="feed">
-									<div class="fname"><i class="sw" style="background:{MIX_COLORS[i % MIX_COLORS.length]}"></i>{r.feed.Title}</div>
-									<label><span>€/kg</span><input inputmode="decimal" bind:value={r.price} onchange={() => rememberPrice(r)} placeholder="τιμή" aria-label="Τιμή {r.feed.Title}" /></label>
-									<label><span>Ελάχ. %</span><input inputmode="decimal" bind:value={r.low} placeholder="0" aria-label="Ελάχιστο % {r.feed.Title}" /></label>
-									<label><span>Μέγ. %</span><input inputmode="decimal" bind:value={r.high} placeholder="100" aria-label="Μέγιστο % {r.feed.Title}" /></label>
-									<label><span>CO₂-eq¹</span><input inputmode="decimal" bind:value={r.fp} placeholder="—" aria-label="Αποτύπωμα {r.feed.Title}" /></label>
-									<button class="x" aria-label="Αφαίρεση {r.feed.Title}" onclick={() => rows.splice(i, 1)}>×</button>
+									<div class="fname">
+										<i class="sw" style="background:{MIX_COLORS[i % MIX_COLORS.length]}"></i>{r.feed
+											.Title}
+									</div>
+									<label
+										><span>€/kg</span><input
+											inputmode="decimal"
+											bind:value={r.price}
+											onchange={() => rememberPrice(r)}
+											placeholder="τιμή"
+											aria-label="Τιμή {r.feed.Title}"
+										/></label
+									>
+									<label
+										><span>Ελάχ. %</span><input
+											inputmode="decimal"
+											bind:value={r.low}
+											placeholder="0"
+											aria-label="Ελάχιστο % {r.feed.Title}"
+										/></label
+									>
+									<label
+										><span>Μέγ. %</span><input
+											inputmode="decimal"
+											bind:value={r.high}
+											placeholder="100"
+											aria-label="Μέγιστο % {r.feed.Title}"
+										/></label
+									>
+									<label
+										><span>CO₂-eq¹</span><input
+											inputmode="decimal"
+											bind:value={r.fp}
+											placeholder="—"
+											aria-label="Αποτύπωμα {r.feed.Title}"
+										/></label
+									>
+									<button
+										class="x"
+										aria-label="Αφαίρεση {r.feed.Title}"
+										onclick={() => rows.splice(i, 1)}>×</button
+									>
+								</div>
+							{/each}
+						</div>
+					{/if}
+
+					{#if suggestions.length > 0}
+						<div class="suggestions" aria-label="Ενδεικτικές προτάσεις ορίων">
+							<div class="suggestion-head">
+								<strong>Ενδεικτικά όρια τροφών</strong><small>Έλεγξέ τα πριν τα δεχτείς</small>
+							</div>
+							{#each suggestions as s (s.row.key)}
+								<div class="suggestion">
+									<span class="hint" aria-hidden="true">i</span>
+									<div>
+										<strong>{s.row.feed.Title}</strong>
+										<p>{s.guidance.reason}</p>
+										<small>{s.guidance.source}</small>
+									</div>
+									<button
+										class="accept"
+										onclick={() => {
+											s.row.low = String(s.guidance.min);
+											s.row.high = String(s.guidance.max);
+										}}>Δέξου {s.guidance.min}–{s.guidance.max}%</button
+									>
+									<button
+										class="dismiss"
+										aria-label="Απόρριψη πρότασης για {s.row.feed.Title}"
+										onclick={() => (guidanceDismissed = [...guidanceDismissed, s.row.key])}
+										>×</button
+									>
 								</div>
 							{/each}
 						</div>
@@ -507,7 +710,13 @@
 								<h3>Μέγιστο αποτύπωμα</h3>
 								<small>kg CO₂-eq/kg μείγματος · προαιρετικό</small>
 							</div>
-							<input class="capin" inputmode="decimal" bind:value={capText} placeholder="Χωρίς όριο" aria-label="Μέγιστο αποτύπωμα" />
+							<input
+								class="capin"
+								inputmode="decimal"
+								bind:value={capText}
+								placeholder="Χωρίς όριο"
+								aria-label="Μέγιστο αποτύπωμα"
+							/>
 						</div>
 						{#if pareto.length > 1}
 							<input
@@ -520,20 +729,32 @@
 								onchange={solve}
 								aria-label="Ρύθμιση μέγιστου αποτυπώματος"
 							/>
-							<div class="scale"><small>{nf(greenest.footprint, 3)}</small><small>{nf(cheapest.footprint, 3)}</small></div>
+							<div class="scale">
+								<small>{nf(greenest.footprint, 3)}</small><small>{nf(cheapest.footprint, 3)}</small>
+							</div>
 						{/if}
 						{#if missingFp.length > 0}
-							<small>Λείπει αποτύπωμα για: {missingFp.join(', ')}. Γράψ' το στη στήλη CO₂-eq για να μετρηθεί.</small>
+							<small
+								>Λείπει αποτύπωμα για: {missingFp.join(', ')}. Γράψ' το στη στήλη CO₂-eq για να
+								μετρηθεί.</small
+							>
 						{:else}
-							<small class="caphelp">Το όριο εφαρμόζεται στο σταθμισμένο αποτύπωμα του τελικού μείγματος.</small>
+							<small class="caphelp"
+								>Το όριο εφαρμόζεται στο σταθμισμένο αποτύπωμα του τελικού μείγματος.</small
+							>
 						{/if}
-						<small class="foot">¹ kg CO₂-eq ανά kg τροφής, από INRAE-CIRAD-AFZ Feed Tables / ECOALIM [2]. Μπορείς να το αλλάξεις.</small>
+						<small class="foot"
+							>¹ kg CO₂-eq ανά kg τροφής, από INRAE-CIRAD-AFZ Feed Tables / ECOALIM [2]. Μπορείς να
+							το αλλάξεις.</small
+						>
 					</div>
 				</div>
 			{:else}
 				<div role="tabpanel" class="panel">
 					{#if reqRows.length === 0}
-						<p class="muted empty">Διάλεξε κατηγορία και στάδιο για να φορτωθούν οι απαιτήσεις, ή πρόσθεσε δικές σου.</p>
+						<p class="muted empty">
+							Διάλεξε κατηγορία και στάδιο για να φορτωθούν οι απαιτήσεις, ή πρόσθεσε δικές σου.
+						</p>
 					{:else}
 						<div class="reqs">
 							{#each reqRows as r, i (r.Title)}
@@ -543,11 +764,25 @@
 										{#each TYPES as [v, t]}<option value={v}>{t}</option>{/each}
 									</select>
 									{#if r.type !== 'any'}
-										<input inputmode="decimal" bind:value={r.value} aria-label="Τιμή για {label(r.Title)}" />
+										<input
+											inputmode="decimal"
+											bind:value={r.value}
+											aria-label="Τιμή για {label(r.Title)}"
+										/>
 									{:else}<span></span>{/if}
-									<button class="x" aria-label="Αφαίρεση {label(r.Title)}" onclick={() => reqRows.splice(i, 1)}>×</button>
+									<button
+										class="x"
+										aria-label="Αφαίρεση {label(r.Title)}"
+										onclick={() => reqRows.splice(i, 1)}>×</button
+									>
 									{#if r.type === '-'}
-										<input class="top" inputmode="decimal" bind:value={r.top} placeholder="άνω όριο" aria-label="Άνω όριο για {label(r.Title)}" />
+										<input
+											class="top"
+											inputmode="decimal"
+											bind:value={r.top}
+											placeholder="άνω όριο"
+											aria-label="Άνω όριο για {label(r.Title)}"
+										/>
 									{/if}
 								</div>
 							{/each}
@@ -563,17 +798,40 @@
 							}}
 						>
 							<option value="">Θρεπτικό συστατικό</option>
-							{#each freeMetrics as m}<option value={m.Title}>{m.gr} {m.units ? `(${m.units})` : ''}</option>{/each}
+							{#each freeMetrics as m}<option value={m.Title}
+									>{m.gr} {m.units ? `(${m.units})` : ''}</option
+								>{/each}
 						</select>
 					</label>
-					<small class="foot">Τιμές ανά kg μείγματος. Πρότυπα: Φλώρου-Πανέρη κ.ά. 2013 [1].</small>
+					<div class="requirement-actions">
+						<button class="ghostbtn" onclick={saveRequirements} disabled={reqRows.length === 0}
+							>Αποθήκευσε αυτές τις απαιτήσεις</button
+						>
+						{#if savedRequirementNames.length > 0}<select
+								bind:value={selectedSavedRequirement}
+								onchange={() =>
+									selectedSavedRequirement && loadRequirements(selectedSavedRequirement)}
+								aria-label="Φόρτωσε αποθηκευμένες απαιτήσεις"
+								><option value="">Φόρτωσε αποθηκευμένες απαιτήσεις</option
+								>{#each savedRequirementNames as n}<option value={n}>{n}</option>{/each}</select
+							>{/if}
+					</div>
+					<small class="foot"
+						>Τιμές ανά kg μείγματος. Πρότυπα: Φλώρου-Πανέρη κ.ά. 2013 [1]. Οι ενδεικτικές προτάσεις
+						είναι σημεία εκκίνησης και χρειάζονται έλεγχο από ειδικό.</small
+					>
 				</div>
 			{/if}
 
 			<details class="meta">
 				<summary>Στοιχεία σιτηρεσίου</summary>
 				<div class="metafields">
-					<label>Όνομα σιτηρεσίου<input bind:value={rationName} placeholder="π.χ. Ορνίθια ανάπτυξης" /></label>
+					<label
+						>Όνομα σιτηρεσίου<input
+							bind:value={rationName}
+							placeholder="π.χ. Ορνίθια ανάπτυξης"
+						/></label
+					>
 					<label>Παραγωγός<input bind:value={producerName} /></label>
 					<label>Ημερομηνία<input type="date" bind:value={date} /></label>
 				</div>
@@ -586,20 +844,33 @@
 				{#if busy}<span class="state">Υπολογισμός…</span>
 				{:else if stale}<span class="state warn">Χρειάζεται νέος υπολογισμός</span>
 				{:else if optimal}<span class="state ok">✓ Λύθηκε</span>
-				{:else if result}<span class="state bad">✗ {result.status === 'infeasible' ? 'Ανέφικτο' : 'Λείπουν στοιχεία'}</span>
+				{:else if result}<span class="state bad"
+						>✗ {result.status === 'infeasible' ? 'Ανέφικτο' : 'Λείπουν στοιχεία'}</span
+					>
 				{:else}<span class="muted">{short(parseNum(batch) ?? 0)} kg</span>{/if}
 			</div>
 
 			{#if !result}
-				<p class="muted lead">Διάλεξε ζώο και στάδιο, πρόσθεσε τροφές με τιμή και πάτα «Βρες το φθηνότερο μείγμα».</p>
+				<p class="muted lead">
+					Διάλεξε ζώο και στάδιο, πρόσθεσε τροφές με τιμή και πάτα «Βρες το φθηνότερο μείγμα».
+				</p>
 			{:else if result.status !== 'optimal'}
 				<div class="error">
-					<h3>{result.status === 'infeasible' ? 'Κανένα μείγμα δεν τα καλύπτει όλα' : 'Λείπουν στοιχεία'}</h3>
+					<h3>
+						{result.status === 'infeasible'
+							? 'Κανένα μείγμα δεν τα καλύπτει όλα'
+							: 'Λείπουν στοιχεία'}
+					</h3>
 					<ul>
-						{#each result.reasons as r}<li>{r.replace(/^(\w+):/, (_, t) => label(t) + ':')}</li>{/each}
+						{#each result.reasons as r}<li>
+								{r.replace(/^(\w+):/, (_, t) => label(t) + ':')}
+							</li>{/each}
 					</ul>
 					{#if result.status === 'infeasible'}
-						<p>Πρόσθεσε τροφή πλούσια σε αυτό το συστατικό, χαλάρωσε την απαίτηση ή τα όρια % των τροφών{capText ? ', ή αύξησε το μέγιστο αποτύπωμα' : ''}.</p>
+						<p>
+							Πρόσθεσε τροφή πλούσια σε αυτό το συστατικό, χαλάρωσε την απαίτηση ή τα όρια % των
+							τροφών{capText ? ', ή αύξησε το μέγιστο αποτύπωμα' : ''}.
+						</p>
 					{/if}
 				</div>
 			{:else if optimal}
@@ -613,17 +884,30 @@
 						<small>Αποτύπωμα</small>
 						<strong>{optimal.footprint === null ? '—' : nf(optimal.footprint, 3)}</strong>
 						<small>{optimal.footprint === null ? 'λείπουν τιμές' : 'kg CO₂-eq/kg'}</small>
-						{#if capValue !== null && optimal.footprint !== null}<small class="capresult">Όριο {nf(capValue, 3)} · {optimal.footprint <= capValue ? 'εντός ορίου ✓' : 'εκτός ορίου ✗'}</small>{/if}
+						{#if capValue !== null && optimal.footprint !== null}<small class="capresult"
+								>Όριο {nf(capValue, 3)} · {optimal.footprint <= capValue
+									? 'εντός ορίου ✓'
+									: 'εκτός ορίου ✗'}</small
+							>{/if}
 					</div>
 				</div>
 
 				<div class="mix" class:dim={stale}>
-					<MixDisc shares={optimal.amounts} label="Δίσκος σύνθεσης: {mix.map((m) => `${m.name} ${nf((100 * m.kg) / solvedBatch, 1)}%`).join(', ')}" />
+					<MixDisc
+						shares={optimal.amounts}
+						label="Δίσκος σύνθεσης: {mix
+							.map((m) => `${m.name} ${nf((100 * m.kg) / solvedBatch, 1)}%`)
+							.join(', ')}"
+					/>
 					<table>
 						<thead><tr><th>Τροφή</th><th>kg</th><th>%</th></tr></thead>
 						<tbody>
 							{#each mix as m}
-								<tr><td><i class="sw" style="background:{m.color}"></i>{m.name}</td><td>{nf(m.kg)}</td><td>{nf((100 * m.kg) / solvedBatch, 1)}</td></tr>
+								<tr
+									><td><i class="sw" style="background:{m.color}"></i>{m.name}</td><td
+										>{nf(m.kg)}</td
+									><td>{nf((100 * m.kg) / solvedBatch, 1)}</td></tr
+								>
 							{/each}
 						</tbody>
 						<tfoot><tr><td>Σύνολο</td><td>{nf(solvedBatch)}</td><td>100</td></tr></tfoot>
@@ -645,26 +929,37 @@
 						</div>
 						<ParetoChart
 							points={pareto}
-							current={optimal.footprint === null ? null : { footprint: optimal.footprint, costPerKg: optimal.costPerKg }}
+							current={optimal.footprint === null
+								? null
+								: { footprint: optimal.footprint, costPerKg: optimal.costPerKg }}
 							onpick={(p) => useCap(p.footprint)}
 						/>
 						{#if trade}<p class="muted">{trade}</p>{/if}
 						<div class="links">
 							<button class="link" onclick={() => useCap(null)}>Ελάχιστο κόστος</button>
-							<button class="link" onclick={() => useCap(greenest.footprint)}>Ελάχιστο αποτύπωμα</button>
+							<button class="link" onclick={() => useCap(greenest.footprint)}
+								>Ελάχιστο αποτύπωμα</button
+							>
 						</div>
 					</div>
 				{/if}
 
 				<details class="block" open>
-					<summary>Έλεγχος απαιτήσεων <span class="muted">{passed}/{optimal.checks.length} ✓</span></summary>
+					<summary
+						>Έλεγχος απαιτήσεων <span class="muted">{passed}/{optimal.checks.length} ✓</span
+						></summary
+					>
 					<table>
 						<thead><tr><th>Θρεπτικό</th><th>Στόχος</th><th>Μείγμα</th><th></th></tr></thead>
 						<tbody>
 							{#each optimal.checks as c}
 								<tr>
 									<td>{label(c.Title)} <small>{units(c.Title)}</small></td>
-									<td>{c.type === '-' ? `${short(c.target)}–${short(c.topValue ?? c.target)}` : `${OP[c.type]} ${short(c.target)}`}</td>
+									<td
+										>{c.type === '-'
+											? `${short(c.target)}–${short(c.topValue ?? c.target)}`
+											: `${OP[c.type]} ${short(c.target)}`}</td
+									>
 									<td>{short(c.achieved)}</td>
 									<td class={c.ok ? 'b' : 'bad'}>{c.ok ? '✓' : '✗'}</td>
 								</tr>
@@ -675,20 +970,29 @@
 				{#if optimal.warnings.length}
 					<details class="block">
 						<summary>Ελλιπείς τιμές <span class="muted">{optimal.warnings.length}</span></summary>
-						<ul class="warnlist">{#each optimal.warnings as w}<li>{w}</li>{/each}</ul>
+						<ul class="warnlist">
+							{#each optimal.warnings as w}<li>{w}</li>{/each}
+						</ul>
 					</details>
 				{/if}
 
 				<div class="actions">
-					{#if authState.user}<button class="ghostbtn" onclick={save} disabled={stale}>Αποθήκευση</button>{/if}
-					<button class="ghostbtn" onclick={continueManually} disabled={stale}>Συνέχισε χειροκίνητα</button>
+					{#if authState.user}<button class="ghostbtn" onclick={save} disabled={stale}
+							>Αποθήκευση</button
+						>{/if}
+					<button class="ghostbtn" onclick={continueManually} disabled={stale}
+						>Συνέχισε χειροκίνητα</button
+					>
 					<button class="link" onclick={() => window.print()} disabled={stale}>Εκτύπωση</button>
 				</div>
 				{#if optimal && !stale}
 					<RationResult ration={savedState() as any} />
 				{/if}
 			{/if}
-			<small class="muted disclaimer">Υπολογιστική εκτίμηση με γραμμικό προγραμματισμό. Δεν υποκαθιστά τη γνώμη κτηνιάτρου ή διατροφολόγου.</small>
+			<small class="muted disclaimer"
+				>Υπολογιστική εκτίμηση με γραμμικό προγραμματισμό. Δεν υποκαθιστά τη γνώμη κτηνιάτρου ή
+				διατροφολόγου.</small
+			>
 		</section>
 	</div>
 
@@ -699,7 +1003,9 @@
 		<div class="dockrow">
 			<p class="status" aria-live="polite">
 				{#if busy}Υπολογισμός…
-				{:else if optimal && !stale}Λύθηκε · {nf(optimal.cost)} € · {optimal.footprint === null ? '—' : nf(optimal.footprint, 3)} kg CO₂-eq/kg · {passed}/{optimal.checks.length} ✓
+				{:else if optimal && !stale}Λύθηκε · {nf(optimal.cost)} € · {optimal.footprint === null
+						? '—'
+						: nf(optimal.footprint, 3)} kg CO₂-eq/kg · {passed}/{optimal.checks.length} ✓
 				{:else if stale}Άλλαξαν στοιχεία · ξαναϋπολόγισε
 				{:else if result && result.status !== 'optimal'}<span class="bad">Δεν βρέθηκε μείγμα</span>
 				{:else}{rows.length} τροφές · {activeReqs} απαιτήσεις{/if}
@@ -1027,7 +1333,12 @@
 	.bad {
 		color: var(--red);
 	}
-	.capresult{color:var(--blue)}.caphelp{max-width:62ch}
+	.capresult {
+		color: var(--blue);
+	}
+	.caphelp {
+		max-width: 62ch;
+	}
 
 	.stats {
 		display: flex;
@@ -1134,7 +1445,8 @@
 		right: 0;
 		bottom: 0;
 		z-index: 30;
-		padding: 12px max(16px, calc((100vw - 1250px) / 2 + 16px)) max(12px, env(safe-area-inset-bottom));
+		padding: 12px max(16px, calc((100vw - 1250px) / 2 + 16px))
+			max(12px, env(safe-area-inset-bottom));
 		background: var(--card-2);
 		border-top: 1px solid var(--line);
 	}
@@ -1243,6 +1555,69 @@
 			padding: 0;
 		}
 	}
+
+	.suggestions {
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 12px;
+		display: grid;
+		gap: 10px;
+		background: color-mix(in srgb, var(--card-2) 70%, transparent);
+	}
+	.suggestion-head {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+		align-items: baseline;
+	}
+	.suggestion {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		gap: 10px;
+		align-items: center;
+		border-top: 1px solid var(--line);
+		padding-top: 10px;
+	}
+	.suggestion p {
+		margin: 2px 0;
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.suggestion small {
+		font-size: 11px;
+	}
+	.hint {
+		width: 20px;
+		height: 20px;
+		display: grid;
+		place-items: center;
+		border: 1px solid var(--blue);
+		border-radius: 50%;
+		color: var(--blue);
+		font-weight: 700;
+	}
+	.accept {
+		border: 1px solid var(--blue);
+		color: var(--blue);
+		padding: 6px 9px;
+		min-height: 36px;
+		font-size: 13px;
+	}
+	.dismiss {
+		min-height: 32px;
+		font-size: 20px;
+		color: var(--muted);
+	}
+	.requirement-actions {
+		display: flex;
+		gap: 10px;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+	.requirement-actions select {
+		max-width: 280px;
+	}
+
 	@media print {
 		.inputs,
 		.dock,
