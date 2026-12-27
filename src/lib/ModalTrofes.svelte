@@ -1,218 +1,25 @@
 <script lang="ts">
-	import { authState, pb } from '$lib/pocketbase.svelte';
-	import {
-		Accordion,
-		AccordionItem,
-		getModalStore
-	} from '@skeletonlabs/skeleton';
-	import EditObject from '$lib/EditObject.svelte';
-	import { appState } from '$lib/stores/data.svelte';
-	import { getToastStore } from '@skeletonlabs/skeleton';
-	import type { ModalSettings, ToastSettings } from '@skeletonlabs/skeleton';
-	import { onMount } from 'svelte';
-	import type { Feed } from '$lib/stores/types';
-	import FeedDetails from '$lib/FeedDetails.svelte';
-// Base Classes
-	const cBase = 'card p-4 w-modal shadow-xl space-y-4';
-	const cHeader = 'text-2xl font-bold';
-	const cForm = 'border border-surface-500 p-4 space-y-4 rounded-container-token';
-	let modalStore = getModalStore();
-	// let selectedFeed:Feed;
-	const modal: ModalSettings = {
-		type: 'component',
-		body: 'Επέλεξε από τη λίστα τροφή για να φορτωθεί ως πρότυπο!',
-		component: 'modalTrofes',
-		response(r) {
-			console.log(r);
-			empty = r;
-		},
-		buttonTextCancel: 'Ακύρωση'
-		// backdropClasses: "!blur-1"
-	};
-	onMount(async () => {
-		
-		if (appState.userFeeds.length == 0) {
-			const r: any =
-				(await pb.collection('feeds').getFullList({
-					sort: '-created'
-				})) || [];
-			console.log(r);
-			appState.userFeeds = r;
-		}
-	});
-	function createEmpty(): Partial<Feed> {
-		let empty: Partial<Feed> = {};
-		for (let x of m) {
-			(empty as any)[x.Title] = 0;
-		}
-		empty.Title = '';
-		return empty;
-	}
-	let m = $derived(appState.metrics.filter((x) => x.cat));
-
-	let selected:Feed;
-	const toastStore = getToastStore();
-	let te: ToastSettings = {
-		message: 'This message will auto-hide after 3 seconds.',
-		timeout: 1000
-	};
-	let detailed = $state(false);
-	let empty = $state(createEmpty());
-	const saveChanges = async () => {
-		try {
-			empty.user = authState.user?.id;
-			const record = await pb.collection('feeds').create(empty);
-			console.log('epistrofi:', record);
-			try {
-				appState.userFeeds = [record, ...appState.userFeeds];
-				empty = createEmpty();
-			} catch (err) {
-				console.log(err);
-			}
-			te.message = 'Αποθηκεύτηκε επιτυχώς!';
-			toastStore.trigger(te);
-		} catch (err) {
-			te.message = 'Η αποθήκευση απέτυχε!';
-			toastStore.trigger(te);
-			console.log(err);
-		}
-	};
+ import { getModalStore } from '@skeletonlabs/skeleton';
+ import { appState } from './stores/data.svelte';
+ const modalStore = getModalStore();
+ let selectedId = $state('');
+ let feeds = $derived(appState.userFeeds);
+ let selected = $derived(feeds.find((feed) => feed.id === selectedId));
+ function choose() {
+  if (selected && $modalStore[0]?.response) $modalStore[0].response(selected);
+  modalStore.close();
+ }
 </script>
-
 {#if $modalStore[0]}
-
-<div class="modal-example-form {cBase}">
-<div class="flex justify-between mb-4">
-	<h1 class="heading mb-6 mx-auto text-3xl lg:text-5xl">Οι Τροφές μου</h1>
-	<div id="as" title="Εμφάνιση πλήρους ονόματος ή συντομογραφίας των χημικών συστάσεων">
-		<label class="flex items-center space-x-2 card p-2 text-xs">
-			<input class="checkbox" type="checkbox" bind:checked={detailed} />
-			<p>Αναλυτική Σύσταση</p>
-		</label>
-	</div>
-</div>
-<div>
-<Accordion >
-		{#each appState.userFeeds as da, i}
-			<AccordionItem>
-				{#snippet lead()}
-					<svg
-						class="w-6 h-6 text-[color:var(--ink)]"
-						aria-hidden="true"
-						xmlns="http://www.w3.org/2000/svg"
-						fill="none"
-						viewBox="0 0 20 18"
-					>
-						<path
-							stroke="currentColor"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M4.109 17H1v-2a4 4 0 0 1 4-4h.87M10 4.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm7.95 2.55a2 2 0 0 1 0 2.829l-6.364 6.364-3.536.707.707-3.536 6.364-6.364a2 2 0 0 1 2.829 0Z"
-						/>
-					</svg>
-				{/snippet}
-				{#snippet summary()}
-					<div class="flex justify-start">
-						<p class="text-black ml-auto">{da?.Title}</p>
-						<div class="text-xs ml-auto">{da.updated}</div>
-					</div>
-				{/snippet}
-				{#snippet content()}
-					<EditObject
-						{detailed}
-						bind:objectData={appState.userFeeds[i]}
-						metrics={m}
-						bind:records={appState.userFeeds}
-					/>
-				{/snippet}
-			</AccordionItem>
-		{/each}
-		<hr />
-		<AccordionItem>
-			{#snippet lead()}
-				<svg
-					class="w-6 h-6 text-[color:var(--ink)]"
-					aria-hidden="true"
-					xmlns="http://www.w3.org/2000/svg"
-					fill="none"
-					viewBox="0 0 20 18"
-				>
-					<path
-						stroke="currentColor"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M13 8h6m-3 3V5m-6-.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM5 11h3a4 4 0 0 1 4 4v2H1v-2a4 4 0 0 1 4-4Z"
-					/>
-				</svg>
-			{/snippet}
-			{#snippet summary()}
-				<p class="text-center mr-[9rem]">Φτιάξε Νέα Τροφή!</p>
-			{/snippet}
-			{#snippet content()}
-				<div class="card p-3">
-					<div class="flex-container">
-						<div class="flex justify-center w-full" title="Βάλε μια από τις γνωστές τροφές ως πρότυπο!">
-							<p>Πρότυπο Τροφής:</p>
-							<select bind:value={empty} >
-								{#each [...appState.userFeeds,...appState.feeds] as da}
-									<option onclick={()=>{empty=da}} value={da}>{da.Title}</option>
-								{/each}
-							</select>
-					
-							<button
-								aria-label="Κενή ζωοτροφή"
-								class="sm:ml-3"
-								onclick={() => {
-									empty = createEmpty();
-								}}
-							>
-								<svg
-									class="w-6 h-6 text-red-800 dark:text-white"
-									aria-hidden="true"
-									xmlns="http://www.w3.org/2000/svg"
-									fill="none"
-									viewBox="0 0 18 20"
-								>
-									<path
-										stroke="currentColor"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"
-									/>
-								</svg>
-							</button>
-						</div>
-						<div class="form-item mx-auto sm:mx-0 sm:mr-3">
-							<p>Τίτλος:</p>
-							<input class="rounded-lg ml-1" type="text" bind:value={empty.Title} />
-						</div>
-						<FeedDetails {detailed} metrics={m} bind:objectData={empty} />
-						<button class="my-3 koumpi" onclick={saveChanges}>Αποθήκευση</button>
-					</div>
-				</div>
-			{/snippet}
-		</AccordionItem>
-		<!-- ... -->
-	</Accordion>
-</div>	
-	<!-- <div>{JSON.stringify(data)}</div> -->
-</div>
+ <div class="modal-shell">
+  <header><div><p class="eyebrow">Ρυθμίσεις τροφών</p><h2>{$modalStore[0].title ?? 'Οι δικές μου τροφές'}</h2></div><button class="close" aria-label="Κλείσιμο" onclick={() => modalStore.close()}>×</button></header>
+  <p class="intro">Επίλεξε μία δική σου τροφή για έλεγχο στον πίνακα. Για αλλαγές στις τιμές, χρησιμοποίησε τη σελίδα «Οι τροφές μου».</p>
+  {#if feeds.length === 0}<div class="empty">Δεν έχεις αποθηκευμένη δική σου τροφή ακόμη.</div>{:else}
+   <label for="user-feed-template">Δική μου τροφή</label><select id="user-feed-template" bind:value={selectedId} size="5"><option value="" disabled>Επίλεξε τροφή</option>{#each feeds as feed}<option value={feed.id}>{feed.Title}</option>{/each}</select>
+  {/if}
+  <footer><button class="secondary" onclick={() => modalStore.close()}>Ακύρωση</button>{#if selected}<button class="primary" onclick={choose}>Χρήση τροφής</button>{/if}</footer>
+ </div>
 {/if}
-<style >
-	p,h1{
-		color: whitesmoke;
-	}
-	.flex-container {
-		display: flex;
-		flex-wrap: wrap; /* Allow items to wrap to a new line */
-		gap: 1rem; /* Adjust the gap between items */
-	}
-
-	.form-item {
-		display: flex;
-		align-items: center;
-	}
+<style>
+ .modal-shell{width:min(560px,calc(100vw - 32px));padding:22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:12px;text-align:left}.modal-shell header{display:flex;justify-content:space-between;gap:16px}.modal-shell h2{font-size:22px}.eyebrow{color:var(--accent);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.intro,.modal-shell label,.empty{color:var(--muted);font-size:14px}.modal-shell select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px}.close{font-size:26px;color:var(--muted);min-width:44px;min-height:44px}.close:hover{color:var(--ink)}footer{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}footer button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--radius)}.primary{background:var(--accent);color:var(--accent-ink);font-weight:700}.secondary{background:transparent;color:var(--ink)}
 </style>

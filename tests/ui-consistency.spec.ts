@@ -21,6 +21,14 @@ test.describe('consistent public UI', () => {
    await expect(modes.getByRole('link', { name: /Χειροκίνητα/ })).toBeVisible();
   }
  });
+ test('manual table explains its add controls', async ({ page }) => {
+  await page.goto('/newration');
+  await expect(page.getByText('Προσαρμογή πίνακα')).toBeVisible();
+  await page.getByRole('button', { name: /Δημόσια τροφή/ }).click();
+  await expect(page.getByText('Αναζήτηση δημόσιας τροφής')).toBeVisible();
+  await page.getByRole('button', { name: /Θρεπτική στήλη/ }).click();
+  await expect(page.getByText('Πρόσθεσε θρεπτική στήλη')).toBeVisible();
+ });
  test('login and registration explain an existing session clearly', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByText('Σύνδεση σε λογαριασμό')).toBeVisible();

@@ -1,213 +1,39 @@
 <script lang="ts">
-	import { Autocomplete, getModalStore, getToastStore } from '@skeletonlabs/skeleton';
-	import { InputChip } from '@skeletonlabs/skeleton';
-	import type { AutocompleteOption, ModalSettings } from '@skeletonlabs/skeleton';
-	import { popup } from '@skeletonlabs/skeleton';
-	import type { PopupSettings } from '@skeletonlabs/skeleton';
-	import { fly } from 'svelte/transition';
-	import { circIn } from 'svelte/easing';
-	import type { Feed } from './stores/types';
-	import { appState } from './stores/data.svelte';
+ import { getModalStore } from '@skeletonlabs/skeleton';
+ import { InputChip, Autocomplete } from '@skeletonlabs/skeleton';
+ import type { AutocompleteOption, ModalSettings } from '@skeletonlabs/skeleton';
+ import { fly } from 'svelte/transition';
+ import type { Feed } from './stores/types';
+ import { normalizeGreek } from './greekfuncts';
 
-	let {
-		currentUser = null,
-		inputChipList = $bindable([] as string[]),
-		inputChipListUser = $bindable([] as string[]),
-		inputmlist = $bindable([] as string[]),
-		autocompleteOptions = [] as AutocompleteOption<string, unknown>[],
-		metricsAutocomplete = [] as AutocompleteOption<string, unknown>[],
-		userFoodAutocomplete = [] as AutocompleteOption<string, unknown>[]
-	} = $props();
-
-	// import {certain} from './AddFoods.svelte'
-	const loginClick: PopupSettings = {
-		event: 'hover',
-		target: 'loginClick',
-		placement: 'bottom'
-	};
-
-	let addFoodVisible = $state(false);
-	let addMetrics = $state(false);
-	let addUserFoodVisible = $state(false);
-	const modalStore = getModalStore();
-	const modal: ModalSettings={
-		type:'component',
-		component:'modalTr',
-	}
-	// const loadRation:ModalSettings={
-	// 	type:'component',
-	// 	component:'modalLoadRation',
-	// 	response: async (r)=>{
-	// 		// console.log(r)
-	// 		try {
-	// 			let d=await convertRationMixtoFeed(r)
-	// 			$userFeeds=[...$userFeeds,d]
-	// 		} catch (error) {
-	// 			toastStore.trigger({message:'Απέτυχε η φόρτωση του σιτηρεσίου!',background:'bg-red-600'})
-	// 		}
-	// 	}
-	// }
-	let inputChip = $state('');
-	let inputMetric = $state('');
-
-	function userFeedsAppear() {
-		addMetrics = false;
-		addFoodVisible = false;
-		addUserFoodVisible = !addUserFoodVisible;
-	}
-	function feedAddAppear() {
-		addMetrics = false;
-		addUserFoodVisible = false;
-		addUserFoodVisible;
-		addFoodVisible = !addFoodVisible;
-	}
-	function addMetricsAppear() {
-		addFoodVisible = false;
-		addUserFoodVisible = false;
-		addMetrics = !addMetrics;
-	}
-
-	function onInputChipSelect(event: CustomEvent<AutocompleteOption<string, unknown>>): void {
-		if (inputChipList.includes(event.detail.value) === false) {
-			inputChipList = [...inputChipList, event.detail.value];
-			inputChip = '';
-		}
-	}
-	function onInputMetricSelect(event: CustomEvent<AutocompleteOption<string, unknown>>): void {
-		if (inputmlist.includes(event.detail.value) === false) {
-			inputmlist = [...inputmlist, event.detail.value];
-			inputMetric = '';
-		}
-	}
-	function onInputUserFeedSelect(event: CustomEvent<AutocompleteOption<string, unknown>>): void {
-		if (inputChipListUser.includes(event.detail.value) === false) {
-			inputChipListUser = [...inputChipListUser, event.detail.value];
-			inputChip = '';
-		}
-	}
-	function validateFoodInput(value: string): boolean {
-		if (!autocompleteOptions.map((x) => x.label).includes(value)) return false;
-		if (inputChipList.includes(value)) return false;
-			if (autocompleteOptions.some((x) => x.keywords?.includes(value))) {
-			return true;
-		}
-			return false;
-	}
-	function validateUserFoodInput(value: string): boolean {
-		if (!userFoodAutocomplete.map((x) => x.label).includes(value)) return false;
-		if (inputChipListUser.includes(value)) return false;
-			if (userFoodAutocomplete.some((x) => x.keywords?.includes(value))) {
-			return true;
-		}
-			return false;
-	}
-	function validateMetricInput(value: string): boolean {
-		// console.log(value,feeds);
-		if (!metricsAutocomplete.map((x) => x.label).includes(value)) return false;
-		if (inputmlist.includes(value)) return false;
-		if (metricsAutocomplete.map((x) => x.label).includes(value)) {
-			return true;
-		}
-			return false;
-	}
-
+ let { currentUser = null, inputChipList = $bindable([] as string[]), inputChipListUser = $bindable([] as string[]), inputmlist = $bindable([] as string[]), autocompleteOptions = [] as AutocompleteOption<string, unknown>[], metricsAutocomplete = [] as AutocompleteOption<string, unknown>[], userFoodAutocomplete = [] as AutocompleteOption<string, unknown>[] } = $props();
+ const modalStore = getModalStore();
+ const modal: ModalSettings = { type: 'component', component: 'modalTr', title: 'Οι δικές μου τροφές', body: 'Επίλεξε μια τροφή για να την ελέγξεις ή να την επεξεργαστείς.' };
+ let panel = $state<'public' | 'user' | 'metrics' | null>(null);
+ let inputChip = $state('');
+ let inputMetric = $state('');
+ const toggle = (next: typeof panel) => { panel = panel === next ? null : next; };
+ function add<T>(event: CustomEvent<AutocompleteOption<string, unknown>>, list: T[], set: (value: T[]) => void) { if (!list.includes(event.detail.value as T)) set([...list, event.detail.value as T]); }
+ function validate(value: string, options: AutocompleteOption<string, unknown>[], list: string[]) { return options.some((x) => x.label === value) && !list.includes(value); }
 </script>
-<div class="mx-auto max-w-3xl">
-<div class="my-3 flex justify-between space-x-1 md:space-x-5">
-	<button class="btn bg-secondary-active-token w-1/3 hover:text-white hover:bg-gradient-to-br variant-gradient-tertiary-secondary hover:duration-300 duration-300 " onclick={(e)=>{e.preventDefault(); feedAddAppear()}}
-		>Τροφές<sup>1</sup></button
-	>
-	{#if currentUser}
-		<button class="btn bg-secondary-active-token w-1/3 hover:text-white hover:bg-gradient-to-br variant-gradient-tertiary-secondary hover:duration-300 duration-300" onclick={(e)=>{e.preventDefault(); userFeedsAppear()}}
-			>Τροφές Χρήστη</button
-		>
-	{:else}
-		<button class="btn bg-gray-400 w-1/3" onclick={(e)=>e.preventDefault()} use:popup={loginClick}
-			>Τροφές Χρήστη</button
-		>
 
-		<div class="card p-4 variant-filled-primary" data-popup="loginClick">
-			<div class="arrow variant-filled-primary"></div>
-			Συνδέσου για να αποθηκεύσεις και να χρησιμοποιήσεις δικές σου τροφες.
-		</div>
-	{/if}
-	<button class="btn text-xs sm:text-base bg-secondary-active-token w-1/3 hover:text-white hover:bg-gradient-to-br variant-gradient-tertiary-secondary hover:duration-300 duration-300" onclick={(e)=>{e.preventDefault(); addMetricsAppear()}}>
-		+/- <div class="p-1	"></div>Θρεπτικών Ουσιών</button
-	>
-</div>
-<div class="my-3 flex justify-end print:hidden">
-	{#if addMetrics}
-		<div in:fly={{ y: -50, duration: 200, easing:circIn }}  class="card max-w-md max-h-60 p-4 overflow-y-auto" tabindex="-1">
-			<InputChip
-				bind:input={inputMetric}
-				bind:value={inputmlist}
-				name="chips"
-				validation={validateMetricInput}
-				allowUpperCase
-				placeholder="Εισάγετε στήλη..."
-			/>
-			<Autocomplete
-				bind:input={inputMetric}
-				options={metricsAutocomplete}
-				denylist={inputmlist}
-				on:selection={onInputMetricSelect}
-			/>
-		</div>
-	{/if}
-</div>
-<div class="my-3 max-w-lg flex print:hidden">
-	{#if addUserFoodVisible}
-		<div in:fly={{ y: -50, duration: 200, easing:circIn }} 
-			class="card  max-w-md mx-auto content-center justify-center max-h-60 p-4 overflow-y-auto"
-			tabindex="-1"
-		>
-			<InputChip
-				bind:input={inputChip}
-				bind:value={inputChipListUser}
-				name="στήλη"
-				validation={validateUserFoodInput}
-				allowUpperCase
-				placeholder="Εισάγετε τροφή..."
-			/>
-			<button class="btn mt-2 hover:translate-x-1 hover:bg-success-50-900-token btn-sm variant-outline-surface" onclick={()=>{modalStore.trigger(modal)}}>Επεξεργασία</button>
-			<!--  <button class="btn mt-2 btn-sm variant-outline-surface" on:click={()=>{modalStore.trigger(loadRation)}}>Φόρτωση Σιτηρεσίου</button> -->
-			<Autocomplete
-				bind:input={inputChip}
-				options={userFoodAutocomplete}
-				denylist={inputChipListUser}
-				on:selection={onInputUserFeedSelect}
-			/>
-		</div>
-	{/if}
-</div>
-<div class="my-3 max-w-lg flex justify-start print:hidden">
-	{#if addFoodVisible}
-		<div in:fly={{ y: -50, duration: 200, easing:circIn }}  class="card max-w-md max-h-60 p-4 overflow-y-auto" tabindex="-1">
-			<InputChip
-				bind:input={inputChip}
-				bind:value={inputChipList}
-				name="στήλη"
-				validation={validateFoodInput}
-				allowUpperCase
-				placeholder="Εισάγετε τροφή..."
-			/>
-			<Autocomplete
-				bind:input={inputChip}
-				options={autocompleteOptions}
-				denylist={inputChipList}
-				on:selection={onInputChipSelect}
-			/>
-		</div>
-	{/if}
-</div></div>
+<section class="table-actions" aria-label="Προσθήκη στοιχείων στον πίνακα">
+ <div class="action-heading"><div><strong>Προσαρμογή πίνακα</strong><span>Πρόσθεσε τροφές ή στήλες πριν συμπληρώσεις τις ποσότητες.</span></div><span class="count">{inputChipList.length + inputChipListUser.length} τροφές · {inputmlist.length} πρόσθετες στήλες</span></div>
+ <div class="action-row">
+  <button class:active={panel === 'public'} aria-expanded={panel === 'public'} onclick={() => toggle('public')}><b>＋</b><span>Δημόσια τροφή</span><small>Από τον κατάλογο</small></button>
+  <button class:active={panel === 'user'} aria-expanded={panel === 'user'} onclick={() => toggle('user')} disabled={!currentUser}><b>＋</b><span>Δική μου τροφή</span><small>{currentUser ? 'Από τον λογαριασμό' : 'Χρειάζεται σύνδεση'}</small></button>
+  <button class:active={panel === 'metrics'} aria-expanded={panel === 'metrics'} onclick={() => toggle('metrics')}><b>＋</b><span>Θρεπτική στήλη</span><small>Για τον πίνακα</small></button>
+  {#if currentUser}<button class="secondary" onclick={() => modalStore.trigger(modal)}><span>Διαχείριση τροφών</span><small>Επιλογή και έλεγχος</small></button>{/if}
+ </div>
+ {#if panel === 'public'}
+  <div class="panel" transition:fly={{ y: -8, duration: 150 }}><label for="public-feed">Αναζήτηση δημόσιας τροφής</label><InputChip id="public-feed" bind:input={inputChip} bind:value={inputChipList} name="δημόσια τροφή" validation={(v) => validate(v, autocompleteOptions, inputChipList)} placeholder="π.χ. καλαμπόκι"/><Autocomplete bind:input={inputChip} options={autocompleteOptions} denylist={inputChipList} on:selection={(e) => add(e, inputChipList, (v) => inputChipList = v)} /></div>
+ {:else if panel === 'user'}
+  <div class="panel" transition:fly={{ y: -8, duration: 150 }}><label for="user-feed">Αναζήτηση δικής μου τροφής</label><InputChip id="user-feed" bind:input={inputChip} bind:value={inputChipListUser} name="δική μου τροφή" validation={(v) => validate(v, userFoodAutocomplete, inputChipListUser)} placeholder="π.χ. μείγμα στάβλου"/><Autocomplete bind:input={inputChip} options={userFoodAutocomplete} denylist={inputChipListUser} on:selection={(e) => add(e, inputChipListUser, (v) => inputChipListUser = v)} /></div>
+ {:else if panel === 'metrics'}
+  <div class="panel" transition:fly={{ y: -8, duration: 150 }}><label for="metric">Πρόσθεσε θρεπτική στήλη</label><InputChip id="metric" bind:input={inputMetric} bind:value={inputmlist} name="θρεπτική στήλη" validation={(v) => validate(v, metricsAutocomplete, inputmlist)} placeholder="π.χ. Λυσίνη"/><Autocomplete bind:input={inputMetric} options={metricsAutocomplete} denylist={inputmlist} on:selection={(e) => add(e, inputmlist, (v) => inputmlist = v)} /></div>
+ {/if}
+</section>
 
-<style lang="postcss">
-
-	@media print {
-		/* Hide buttons and explanatory text */
-		.btn {
-			display: none;
-			
-		}
-	}
+<style>
+ .table-actions{max-width:1100px;margin:18px auto 0;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);text-align:left}.action-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.action-heading strong{display:block;color:var(--ink);font-size:17px}.action-heading span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.count{white-space:nowrap}.action-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.action-row button{min-height:62px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card-2);color:var(--ink);text-align:left}.action-row button:hover:not(:disabled),.action-row button.active{border-color:var(--accent);background:var(--bg)}.action-row button b{color:var(--accent);font-size:20px;float:right}.action-row button span,.action-row button small{display:block}.action-row button small{color:var(--muted);font-size:12px;margin-top:3px}.action-row button:disabled{opacity:.55;cursor:not-allowed}.action-row .secondary{background:transparent}.panel{margin-top:12px;padding:14px;border-top:1px solid var(--line);display:grid;gap:8px}.panel label{color:var(--muted);font-size:13px;font-weight:600}@media(max-width:720px){.action-row{grid-template-columns:1fr 1fr}.action-heading{display:grid}.count{white-space:normal}}@media(max-width:420px){.action-row{grid-template-columns:1fr}}
 </style>

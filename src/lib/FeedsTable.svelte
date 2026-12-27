@@ -196,7 +196,7 @@
 
 <!-- Table for feedstuff entry -->
 <div class="tbtns flex space-x-5 md:space-x-10 justify-center print:hidden">
-	<button aria-label="Add Feed" class="shadow-xl rounded-full my-3 stroke-red-500 fill-red-500" use:popup={popupClick}
+	<button aria-label="Βοήθεια για τον πίνακα" class="table-tool shadow-xl rounded-full my-3 stroke-red-500 fill-red-500" use:popup={popupClick}
 		><svg
 			class="w-8 h-8 stroke-current"
 			aria-hidden="true"
@@ -213,8 +213,8 @@
 		</svg></button
 	>
 	<button
-    aria-label="Table Options"
-		class="btn-sm rounded-full my-3 optbtn"
+    aria-label="Ρυθμίσεις πίνακα"
+		class="table-tool btn-sm rounded-full my-3 optbtn"
 		use:popup={optionsClick}
 		><svg
 			class="w-6 h-6 stroke-current"
@@ -233,10 +233,12 @@
 	>
 </div>
 <div class="card p-4 variant-filled-secondary z-10" data-popup="optionsClick">
+	<div class="table-options-heading"><strong>Ρυθμίσεις πίνακα</strong></div>
+	<p class="table-options-help">Διάλεξε τι θα φαίνεται στον πίνακα. Οι αλλαγές εφαρμόζονται αμέσως.</p>
 	<ol>
 		<li>
 			<SlideToggle
-				name="slider-large"
+				name="ratio-mode"
 				active="bg-primary-500"
 				size="sm"
 				bind:checked={ratiosSelected}
@@ -246,7 +248,7 @@
 		</li>
 		<li>
 			<SlideToggle
-				name="slider-large"
+				name="show-units"
 				active="bg-primary-500"
 				size="sm"
 				bind:checked={tableOptions.displayUnits.visible}
@@ -256,7 +258,7 @@
 		</li>
 		<li>
 			<SlideToggle
-				name="slider-large"
+				name="show-percentage"
 				active="bg-primary-500"
 				size="sm"
 				bind:checked={tableOptions.displayPercentage.visible}
@@ -266,7 +268,7 @@
 		</li>
 		<li>
 			<SlideToggle
-				name="slider-large"
+				name="show-dm-percentage"
 				active="bg-primary-500"
 				size="sm"
 				bind:checked={tableOptions.displayDMPercentage.visible}
@@ -560,6 +562,25 @@
 	}
 	.optbtn {
 		border: 1px solid var(--line);
+	}
+	.table-options-heading {
+		color: var(--ink);
+		font-size: 15px;
+		font-weight: 700;
+		margin-bottom: 4px;
+	}
+	.table-options-help {
+		color: var(--muted);
+		font-size: 12px;
+		margin: 0 0 8px;
+		max-width: 28rem;
+	}
+	[data-popup='optionsClick'] ol {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	.rtable {
 		border-collapse: collapse;
