@@ -1,9 +1,17 @@
-import type { Actions } from '@sveltejs/kit';
+import { error, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import type { State } from '$lib/stores/types';
 
-export const load: PageServerLoad = async ({ url }): Promise<{ ration_id: string }> => {
-	return { ration_id: url.searchParams.get('id') || '' };
-}
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const rationId = url.searchParams.get('id')?.trim() || '';
+	if (!rationId) return { ration_id: '', ration: null };
+	try {
+		const ration = await locals.pb.collection('rations').getOne<State>(rationId);
+		return { ration_id: rationId, ration };
+	} catch {
+		throw error(404, 'Το σιτηρέσιο δεν βρέθηκε ή δεν είναι δημόσιο');
+	}
+};
 
 export const actions: Actions = {
 	sendemail: async ({ request }) => {

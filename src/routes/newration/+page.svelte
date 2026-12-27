@@ -1,14 +1,14 @@
 <script lang="ts">
 	import AccordionSaveShare from '../../lib/AccordionSaveShare.svelte';
 	import EditableTable from '$lib/EditableTable.svelte';
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { authState } from '$lib/pocketbase.svelte';
 	import type { State } from '$lib/stores/types';
 	import RationInfo from '$lib/RationInfo.svelte';
-	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
 	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
 
-	let record = $state<State>();
+	let { data } = $props();
+	let record = $state<State | undefined>();
 	let loadedTable = $state(false);
 	let currentState = $state<State>({
 		rationName: '',
@@ -49,6 +49,12 @@
 
 	onMount(() => {
 		restoreManualDraft();
+		record = data.ration ?? undefined;
+		if (record) {
+			rationName = record.rationName ?? '';
+			producerName = record.producerName ?? producerName;
+			loadedTable = true;
+		}
 		// A mix handed over from the automatic page ("Συνέχισε χειροκίνητα"), read once.
 		try {
 			const raw = sessionStorage.getItem('rv.handoff');
@@ -61,22 +67,6 @@
 			}
 		} catch {
 			/* no handoff: start with an empty table */
-		}
-	});
-	async function loadration() {
-		try {
-			record = await pb.collection('rations').getOne($page.data.ration_id);
-		} catch (error) {
-			console.log(error);
-		}
-		loadedTable = true;
-		rationName = record?.rationName ?? '';
-		producerName = record?.producerName ?? '';
-	}
-
-	$effect(() => {
-		if ($page.data?.ration_id) {
-			loadration().then(() => console.log('loaded'));
 		}
 	});
 </script>
