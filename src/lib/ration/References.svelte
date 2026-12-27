@@ -34,6 +34,18 @@
 			doi: '10.1016/j.animal.2020.100024'
 		},
 		{
+			what: 'Βάσεις για ανάγκες και ασφαλή σύνθεση πτηνοτροφών',
+			cite: 'National Research Council (1994). Nutrient Requirements of Poultry, 9th revised edition.',
+			url: 'https://nap.nationalacademies.org/catalog/2114/nutrient-requirements-of-poultry-ninth-revised-edition-1994',
+			urlLabel: 'National Academies Press'
+		},
+		{
+			what: 'Βάσεις για ανάγκες και ασφαλή σύνθεση χοιροτροφών',
+			cite: 'National Research Council (2012). Nutrient Requirements of Swine, 11th revised edition.',
+			url: 'https://nap.nationalacademies.org/catalog/13298/nutrient-requirements-of-swine-eleventh-revised-edition',
+			urlLabel: 'National Academies Press'
+		},
+		{
 			what: 'Επίλυση γραμμικού προγράμματος (simplex)',
 			cite: 'GNU Linear Programming Kit (GLPK), A. Makhorin· μεταγλώττιση σε WebAssembly: glpk.js, J. Vaillant.',
 			url: 'https://www.gnu.org/software/glpk/',
@@ -45,11 +57,11 @@
 <section class="refs" aria-labelledby="refs-h">
 	<h2 id="refs-h">Πηγές &amp; μεθοδολογία</h2>
 	<p class="method">
-		Το μείγμα προκύπτει από γραμμικό πρόγραμμα: ελαχιστοποίηση του κόστους (ή του αποτυπώματος)
-		υπό τους περιορισμούς θρεπτικών συστατικών ανά kg μείγματος και τα όρια συμμετοχής κάθε τροφής.
-		Η καμπύλη κόστους–αποτυπώματος υπολογίζεται με τη μέθοδο ε-περιορισμού [3]: κάθε σημείο είναι
-		το φθηνότερο μείγμα με αποτύπωμα έως ένα όριο. Το αποτύπωμα αφορά την παραγωγή των τροφών
-		(«από το λίκνο ως την πύλη»), όχι τις εκπομπές του ζώου.
+		Το μείγμα προκύπτει από γραμμικό πρόγραμμα: ελαχιστοποίηση του κόστους (ή του αποτυπώματος) υπό
+		τους περιορισμούς θρεπτικών συστατικών ανά kg μείγματος και τα όρια συμμετοχής κάθε τροφής. Η
+		καμπύλη κόστους–αποτυπώματος υπολογίζεται με τη μέθοδο ε-περιορισμού [3]: κάθε σημείο είναι το
+		φθηνότερο μείγμα με αποτύπωμα έως ένα όριο. Το αποτύπωμα αφορά την παραγωγή των τροφών («από το
+		λίκνο ως την πύλη»), όχι τις εκπομπές του ζώου.
 	</p>
 	<EpsilonFigure />
 	<ol>
@@ -57,7 +69,8 @@
 			<li>
 				{#if r.what}<span class="what">{r.what}.</span>{/if}
 				{r.cite}
-				{#if r.doi}<a href="https://doi.org/{r.doi}" target="_blank" rel="noopener">doi:{r.doi}</a>{/if}
+				{#if r.doi}<a href="https://doi.org/{r.doi}" target="_blank" rel="noopener">doi:{r.doi}</a
+					>{/if}
 				{#if r.url}<a href={r.url} target="_blank" rel="noopener">{r.urlLabel}</a>{/if}
 			</li>
 		{/each}

@@ -35,19 +35,26 @@
 
 <div class="save-actions print:hidden" aria-label="Ενέργειες σιτηρεσίου">
 	<button class="action" onclick={() => window.print()}
-		><span aria-hidden="true">⎙</span><strong>Εκτύπωση</strong><small>Καθαρό PDF ή χαρτί</small
-		></button
+		><span class="icon" aria-hidden="true"
+			><svg viewBox="0 0 24 24"
+				><path
+					d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"
+				/></svg
+			></span
+		><strong>Εκτύπωση</strong><small>Καθαρό PDF ή χαρτί</small></button
 	>
 	<button class="action" onclick={saveRation} disabled={!authState.user}
-		><span aria-hidden="true">▣</span><strong>Αποθήκευση</strong><small
+		><span class="icon" aria-hidden="true"
+			><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8v8H8z" /></svg></span
+		><strong>Αποθήκευση</strong><small
 			>{authState.user ? 'Στον λογαριασμό σου' : 'Συνδέσου πρώτα'}</small
 		></button
 	>
 	<details class="share">
 		<summary class="action"
-			><span aria-hidden="true">↗</span><strong>Διαμοιρασμός</strong><small
-				>Άνοιξε μετά την αποθήκευση</small
-			></summary
+			><span class="icon" aria-hidden="true"
+				><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 13v6H5V6h6" /></svg></span
+			><strong>Διαμοιρασμός</strong><small>Άνοιξε μετά την αποθήκευση</small></summary
 		>
 		<div class="share-pop">
 			{#if record?.id}<p>Αντέγραψε τον σύνδεσμο του σιτηρεσίου.</p>
@@ -84,10 +91,20 @@
 		color: var(--ink);
 		cursor: pointer;
 	}
-	.action span {
+	.action .icon {
 		grid-row: 1 / 3;
-		font-size: 22px;
+		width: 22px;
+		height: 22px;
 		color: var(--accent);
+	}
+	.action .icon svg {
+		width: 100%;
+		height: 100%;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.7;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.action strong {
 		font-size: 14px;

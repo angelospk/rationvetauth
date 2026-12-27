@@ -298,7 +298,7 @@
 	<div class="arrow bg-gradient-to-l from-transparent to-blue-400"></div>
 </button>
 
-<div class="overflow-x-auto rounded-md">
+<div class="overflow-x-auto rounded-md ration-table-wrap" class:wide={columns.length > 8}>
 	<table
 		in:blur={{ amount: 3, duration: 300 }}
 		class="rtable w-full"
@@ -602,6 +602,20 @@
 		line-height: 1.3;
 	}
 
+	:global([data-popup='optionsClick']),
+	:global([data-popup='popupClick']) {
+		background: var(--surface) !important;
+		color: var(--ink) !important;
+		border: 1px solid var(--line);
+	}
+	:global([data-popup='optionsClick'] *),
+	:global([data-popup='popupClick'] *) {
+		color: var(--ink) !important;
+	}
+	:global([data-popup='optionsClick'] .table-options-help) {
+		color: var(--muted) !important;
+	}
+
 	[data-popup='optionsClick'] ol {
 		display: grid;
 		gap: 8px;
@@ -648,6 +662,20 @@
 		outline: none;
 		border-bottom-color: var(--blue);
 	}
+
+	.ration-table-wrap.wide {
+		overflow-x: auto;
+	}
+	@media print {
+		.ration-table-wrap.wide {
+			overflow: visible;
+		}
+		.ration-table-wrap.wide .rtable {
+			table-layout: auto;
+			font-size: 9px;
+		}
+	}
+
 	@media print {
 		th,
 		td {

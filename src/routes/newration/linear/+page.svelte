@@ -684,7 +684,10 @@
 									<div>
 										<strong>{s.row.feed.Title}</strong>
 										<p>{s.guidance.reason}</p>
-										<small>{s.guidance.source}</small>
+										<small
+											>{s.guidance.source} ·
+											<a href={s.guidance.sourceUrl} target="_blank" rel="noopener">πηγή</a></small
+										>
 									</div>
 									<button
 										class="accept"

@@ -143,7 +143,7 @@
 	</div>
 	<svelte:fragment slot="pageFooter">
 		<footer
-			class="p-4 text-center text-[color:var(--ink)] print:text-xs print:text-black"
+			class="pageFooter p-4 text-center text-[color:var(--ink)] print:text-xs print:text-black"
 		>
 			<div class="flex-col">
 				<div
@@ -233,5 +233,10 @@
 	nav a[aria-current='page'] {
 		color: var(--ink);
 		border-bottom-color: var(--accent);
+	}
+	@media print {
+		:global(.topbar), :global(.table-actions), :global(.tbtns), :global([data-popup]),
+		:global(.save-actions), :global(.mtitle), :global(.step), :global(.info), :global(.pageFooter) { display:none !important; }
+		:global(body), :global(.container) { background:white !important; }
 	}
 </style>

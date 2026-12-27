@@ -17,7 +17,7 @@
  function validate(value: string, options: AutocompleteOption<string, unknown>[], list: string[]) { return options.some((x) => x.label === value) && !list.includes(value); }
 </script>
 
-<section class="table-actions" aria-label="Προσθήκη στοιχείων στον πίνακα">
+<section class="table-actions print:hidden" aria-label="Προσθήκη στοιχείων στον πίνακα">
  <div class="action-heading"><div><strong>Προσαρμογή πίνακα</strong><span>Πρόσθεσε τροφές ή στήλες πριν συμπληρώσεις τις ποσότητες.</span></div><span class="count">{inputChipList.length + inputChipListUser.length} τροφές · {inputmlist.length} πρόσθετες στήλες</span></div>
  <div class="action-row">
   <button class:active={panel === 'public'} aria-expanded={panel === 'public'} onclick={() => toggle('public')}><b>＋</b><span>Δημόσια τροφή</span><small>Από τον κατάλογο</small></button>

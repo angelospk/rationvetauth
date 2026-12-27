@@ -110,7 +110,7 @@
 						onclick={onClickHandler}
 						disabled={copied}
 					>
-						{copied ? 'Αντιγράφτηκε 👍' : 'Αντιγραφή στο πρόχειρο'}</button
+						{copied ? 'Αντιγράφηκε' : 'Αντιγραφή στο πρόχειρο'}</button
 					>
 				</div>
 			{/snippet}

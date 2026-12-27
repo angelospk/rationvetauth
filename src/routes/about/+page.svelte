@@ -25,7 +25,7 @@
 		<div>
 			<p class="eyebrow">Σύντομη ξενάγηση</p>
 			<h3>Πώς φτιάχνεις ένα σιτηρέσιο</h3>
-			<p>Δες ένα πλήρες παράδειγμα σε 43 δευτερόλεπτα. Το βίντεο έχει ελληνικούς υπότιτλους και δεν ξεκινά μόνο του.</p>
+			<p>Δες ένα πλήρες παράδειγμα σε 20 δευτερόλεπτα. Το βίντεο έχει ελληνικούς υπότιτλους και δεν ξεκινά μόνο του.</p>
 		</div>
 		<video controls preload="none" poster="/video/how-rationvet-works-poster.jpg" aria-label="Πώς λειτουργεί το RationVet">
 			<source src="/video/how-rationvet-works.mp4" type="video/mp4" />
