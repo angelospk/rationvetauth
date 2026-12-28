@@ -101,26 +101,57 @@
 
 	let publicFeedIds = $derived(new Set(appState.feeds.map((x) => x.id)));
 	let userFeedIds = $derived(new Set(appState.userFeeds.map((x) => x.id)));
+	let waitingtoLoadState = true;
+	let loadStateError = $state(false);
 
 	let minimalSelected = $derived(!ratiosSelected
 		? selected.map((item) => {
 				if (item.user) {
-					return { id: item.id, weight: item.weight, public: false, mix: item.mix || false };
+					return {
+						id: item.id,
+						weight: item.weight,
+						public: false,
+						mix: item.mix || false,
+						price: item.price,
+						footprint: (item as Feed & { footprint?: number | null }).footprint
+					};
 				} else {
-					return { Title: item.Title, weight: item.weight, public: true };
+					return {
+						Title: item.Title,
+						weight: item.weight,
+						public: true,
+						price: item.price,
+						footprint: (item as Feed & { footprint?: number | null }).footprint
+					};
 				}
 		  })
 		: selected.map((item) => {
 				if (!publicFeedIds.has(item.id)) {
 					if (userFeedIds.has(item.id))
-						return { id: item.id, ratio: item.ratio, public: false, mix: false };
+						return {
+							id: item.id,
+							ratio: item.ratio,
+							public: false,
+							mix: false,
+							price: item.price,
+							footprint: (item as Feed & { footprint?: number | null }).footprint
+						};
 					else return { id: item.id, ratio: item.ratio, mix: true, public: false };
 				} else {
-					return { Title: item.Title, ratio: item.ratio, public: true };
+					return {
+						Title: item.Title,
+						ratio: item.ratio,
+						public: true,
+						price: item.price,
+						footprint: (item as Feed & { footprint?: number | null }).footprint
+					};
 				}
 		  }));
 
 	$effect(() => {
+		// Keep the saved rows intact while they are being resolved. Without this
+		// guard, the empty initial selection can overwrite the saved table.
+		if (waitingtoLoadState) return;
 		currentState = {
 			rationName: rationName,
 			producerName: producerName,
@@ -128,9 +159,6 @@
 			tableState: { selfeeds: minimalSelected, extraCols: inputmlist, ratios: ratiosSelected }
 		};
 	});
-
-	let waitingtoLoadState = true;
-	let loadStateError = $state(false);
 
 	function warnMix(message: string) {
 		te.message = message;
@@ -167,14 +195,35 @@
 								toastStore.trigger(te);
 							}
 						}
+						itemIsByUser = Boolean(
+							userFeedItem?.user && authState.user?.id && userFeedItem.user === authState.user.id
+						);
 					}
 					if (userFeedItem && userFeedItem.Title) {
-						return { kind: 'id' as const, item, feed: userFeedItem, itemIsByUser };
+						return {
+							kind: 'id' as const,
+							item,
+							feed: ({
+								...userFeedItem,
+								price: item.price ?? userFeedItem.price,
+								footprint: (item as Feed & { footprint?: number | null }).footprint
+							} as Feed),
+							itemIsByUser
+						};
 					}
 				} else if (item.Title) {
 					const feedItem = appState.feeds.find((feed) => feed.Title === item.Title);
 					if (feedItem) {
-						return { kind: 'title' as const, item, feed: feedItem };
+						return {
+							kind: 'title' as const,
+							item,
+							feed: {
+								...feedItem,
+								weight: item.weight,
+								price: item.price ?? feedItem.price,
+								footprint: (item as Feed & { footprint?: number | null }).footprint
+							}
+						};
 					}
 				}
 				return null;
@@ -207,6 +256,9 @@
 					const idx = nextUserFeeds.findIndex((f) => f.id === userFeedItem.id);
 					if (idx !== -1) {
 						nextUserFeeds[idx] = userFeedItem;
+						userFeedsChanged = true;
+					} else if (authState.user?.id === userFeedItem.user) {
+						nextUserFeeds.push(userFeedItem);
 						userFeedsChanged = true;
 					}
 					if (userFeedItem.Title && !nextChipListUser.includes(userFeedItem.Title)) {
