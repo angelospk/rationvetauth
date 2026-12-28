@@ -10,6 +10,8 @@
 	let { data } = $props();
 	let record = $state<State | undefined>();
 	let loadedTable = $state(false);
+	let initializedId = $state<string | null>(null);
+	let hasMounted = $state(false);
 	let currentState = $state<State>({
 		rationName: '',
 		producerName: '',
@@ -48,13 +50,11 @@
 	}
 
 	onMount(() => {
-		restoreManualDraft();
-		record = data.ration ?? undefined;
-		if (record) {
-			rationName = record.rationName ?? '';
-			producerName = record.producerName ?? producerName;
-			loadedTable = true;
+		if (data.ration) {
+			hasMounted = true;
+			return;
 		}
+		restoreManualDraft();
 		// A mix handed over from the automatic page ("Συνέχισε χειροκίνητα"), read once.
 		try {
 			const raw = sessionStorage.getItem('rv.handoff');
@@ -68,6 +68,26 @@
 		} catch {
 			/* no handoff: start with an empty table */
 		}
+		initializedId = '';
+		hasMounted = true;
+	});
+
+	$effect(() => {
+		if (!hasMounted) return;
+		const id = data.ration_id || '';
+		if (initializedId === id) return;
+		initializedId = id;
+		if (data.ration) {
+			record = data.ration;
+			rationName = data.ration.rationName ?? '';
+			producerName = data.ration.producerName ?? '';
+			currentDate = data.ration.date ?? currentDate;
+			loadedTable = true;
+			return;
+		}
+		if (id) return;
+		record = undefined;
+		loadedTable = false;
 	});
 </script>
 
@@ -95,11 +115,13 @@
 			Πρόσθεσε δημόσιες ή δικές σου τροφές και συμπλήρωσε κιλά ή ποσοστά.<br />
 		</div>
 
-		{#if !loadedTable}
-			<EditableTable bind:rationName bind:producerName bind:currentState />
-		{:else}
-			<EditableTable stage2Read={record} bind:rationName bind:producerName bind:currentState />
-		{/if}
+		{#key data.ration_id || 'new'}
+			{#if !loadedTable}
+				<EditableTable bind:rationName bind:producerName bind:currentState />
+			{:else}
+				<EditableTable stage2Read={record} bind:rationName bind:producerName bind:currentState />
+			{/if}
+		{/key}
 		<div class="step print:hidden">
 			<h2>Αποθήκευση και διαμοιρασμός</h2>
 		</div>
