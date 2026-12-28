@@ -7,7 +7,9 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const email = form.get('email');
 		const password = form.get('password');
-		const passwordConfirm = form.get('passwordConfirm');
+		const passwordConfirmEntry = form.get('passwordConfirm');
+		const passwordConfirm =
+			typeof passwordConfirmEntry === 'string' ? passwordConfirmEntry : null;
 		const name = form.get('name');
 		const studentValue = form.get('Student') ?? form.get('justify');
 		if (!checkAuthRateLimit(event, typeof email === 'string' ? email : null)) {
@@ -16,7 +18,7 @@ export const actions: Actions = {
 		if (
 			typeof email !== 'string' ||
 			typeof password !== 'string' ||
-			typeof passwordConfirm !== 'string' ||
+			passwordConfirm === null ||
 			(name !== null && typeof name !== 'string') ||
 			(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
 				password.length < 8 ||
