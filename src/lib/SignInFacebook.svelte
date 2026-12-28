@@ -24,6 +24,7 @@
 </script>
 
 <button
+	type="button"
 	onclick={(e) => {
 		e.preventDefault();
 		loginWithFacebook();

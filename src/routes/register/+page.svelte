@@ -50,7 +50,9 @@
 								te.background = 'bg-green-600';
 								toastStore.trigger(te);
 								te.background = 'bg-blue-600';
-								te.message = 'Συνδέσου αφού επιβεβαιώσεις το email σου!';
+								te.message = result.data.verificationSent
+									? 'Συνδέσου αφού επιβεβαιώσεις το email σου!'
+									: 'Ο λογαριασμός δημιουργήθηκε. Ζήτησε email επιβεβαίωσης από τη σελίδα σύνδεσης.';
 								toastStore.trigger(te);
 								goto('/login');
 							} else {

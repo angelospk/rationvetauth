@@ -25,18 +25,27 @@ export const actions: Actions = {
 			return fail(400, { message: 'Έλεγξε email και κωδικούς' });
 		}
 		const data = {
-			email: email.trim(),
+			email: email.trim().toLowerCase(),
 			password,
 			passwordConfirm,
 			name: typeof name === 'string' ? name : '',
 			Student: studentValue === '1' || studentValue === 'true'
 		};
+		let user;
 		try {
-			await event.locals.pb.collection('users').create(data);
-			await event.locals.pb.collection('users').requestVerification(data.email);
-			return { registered: true };
+			user = await event.locals.pb.collection('users').create(data);
 		} catch {
 			return fail(400, { message: 'Δεν ήταν δυνατή η εγγραφή' });
+		}
+
+		// SMTP can be unavailable even when PocketBase creates the account.
+		// Do not report a false registration failure in that case. The login
+		// screen already has a resend-verification action.
+		try {
+			await event.locals.pb.collection('users').requestVerification(data.email);
+			return { registered: true, verificationSent: true };
+		} catch {
+			return { registered: true, verificationSent: false, email: user.email ?? data.email };
 		}
 	}
 };
