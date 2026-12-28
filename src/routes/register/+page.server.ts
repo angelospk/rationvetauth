@@ -7,7 +7,9 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const email = form.get('email');
 		const password = form.get('password');
-		const passwordConfirm = form.get('passwordConfirm');
+		const passwordConfirmEntry = form.get('passwordConfirm');
+		const passwordConfirm =
+			typeof passwordConfirmEntry === 'string' ? passwordConfirmEntry : null;
 		const name = form.get('name');
 		const studentValue = form.get('Student') ?? form.get('justify');
 		if (!checkAuthRateLimit(event, typeof email === 'string' ? email : null)) {
@@ -16,7 +18,7 @@ export const actions: Actions = {
 		if (
 			typeof email !== 'string' ||
 			typeof password !== 'string' ||
-			typeof passwordConfirm !== 'string' ||
+			passwordConfirm === null ||
 			(name !== null && typeof name !== 'string') ||
 			(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
 				password.length < 8 ||
@@ -25,18 +27,27 @@ export const actions: Actions = {
 			return fail(400, { message: 'Έλεγξε email και κωδικούς' });
 		}
 		const data = {
-			email: email.trim(),
+			email: email.trim().toLowerCase(),
 			password,
 			passwordConfirm,
 			name: typeof name === 'string' ? name : '',
 			Student: studentValue === '1' || studentValue === 'true'
 		};
+		let user;
 		try {
-			await event.locals.pb.collection('users').create(data);
-			await event.locals.pb.collection('users').requestVerification(data.email);
-			return { registered: true };
+			user = await event.locals.pb.collection('users').create(data);
 		} catch {
 			return fail(400, { message: 'Δεν ήταν δυνατή η εγγραφή' });
+		}
+
+		// SMTP can be unavailable even when PocketBase creates the account.
+		// Do not report a false registration failure in that case. The login
+		// screen already has a resend-verification action.
+		try {
+			await event.locals.pb.collection('users').requestVerification(data.email);
+			return { registered: true, verificationSent: true };
+		} catch {
+			return { registered: true, verificationSent: false, email: user.email ?? data.email };
 		}
 	}
 };
