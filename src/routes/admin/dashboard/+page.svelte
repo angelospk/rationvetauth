@@ -3,7 +3,7 @@
 	import type { PageData } from './$types';
 	import { enhance } from '$app/forms';
 
-	let { data } = $props<{ data: PageData }>();
+	let { data }: { data: PageData } = $props();
 	let selected = $state(false);
 	$effect(() => {
 		selected = Boolean(data.settings?.test);
