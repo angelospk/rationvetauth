@@ -1,0 +1,74 @@
+[
+  {
+    "memberStateCode": "IT",
+    "memberStateName": "Italy",
+    "marketingYear": "2026/2027",
+    "product": "Alfalfa",
+    "productType": "Feed",
+    "marketStage": "IT - Bologna - DELFIRST",
+    "month": "October",
+    "beginDate": "01/10/2026",
+    "endDate": "31/10/2026",
+    "price": "€329.00"
+  },
+  {
+    "memberStateCode": "IT",
+    "memberStateName": "Italy",
+    "marketingYear": "2026/2027",
+    "product": "Alfalfa",
+    "productType": "Feed",
+    "marketStage": "IT - Milano - DELFIRST",
+    "month": "October",
+    "beginDate": "01/10/2026",
+    "endDate": "31/10/2026",
+    "price": "€329.20"
+  },
+  {
+    "memberStateCode": "IT",
+    "memberStateName": "Italy",
+    "marketingYear": "2026/2027",
+    "product": "Broad beans",
+    "productType": "Feed",
+    "marketStage": "IT - Bologna - DELFIRST",
+    "month": "October",
+    "beginDate": "01/10/2026",
+    "endDate": "31/10/2026",
+    "price": "€270.00"
+  },
+  {
+    "memberStateCode": "IT",
+    "memberStateName": "Italy",
+    "marketingYear": "2026/2027",
+    "product": "Chickpeas",
+    "productType": "Food",
+    "marketStage": "IT - Napoli - DELFIRST",
+    "month": "October",
+    "beginDate": "01/10/2026",
+    "endDate": "31/10/2026",
+    "price": "€825.00"
+  },
+  {
+    "memberStateCode": "IT",
+    "memberStateName": "Italy",
+    "marketingYear": "2026/2027",
+    "product": "Peas",
+    "productType": "Feed",
+    "marketStage": "IT - Bologna - DELFIRST",
+    "month": "October",
+    "beginDate": "01/10/2026",
+    "endDate": "31/10/2026",
+    "price": "€291.50"
+  },
+  {
+    "memberStateCode": "IT",
+    "memberStateName": "Italy",
+    "marketingYear": "2026/2027",
+    "product": "Peas",
+    "productType": "Feed",
+    "marketStage": "IT - Milano - DELFIRST",
+    "month": "October",
+    "beginDate": "01/10/2026",
+    "endDate": "31/10/2026",
+    "price": "€282.50"
+  }
+]

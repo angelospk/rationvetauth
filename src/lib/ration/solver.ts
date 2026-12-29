@@ -36,6 +36,12 @@ export interface SolveInput {
 	footprintCap?: number;
 	objective?: 'cost' | 'footprint';
 }
+export interface MinimumChangeInput extends SolveInput {
+	/** Reference mix, in kg, with the same feed order and total weight as `feeds`. */
+	referenceAmounts: number[];
+	/** Maximum total batch cost in the same currency as `price * amount`. */
+	costCap?: number;
+}
 export interface Check {
 	Title: string;
 	type: string;
@@ -64,6 +70,15 @@ export interface ParetoPoint {
 }
 export type ParetoResult =
 	| { status: 'optimal'; points: ParetoPoint[] }
+	| Exclude<SolveResult, { status: 'optimal' }>;
+
+export type MinimumChangeResult =
+	| (Extract<SolveResult, { status: 'optimal' }> & {
+			/** Sum of absolute ingredient changes, in kg of the batch. */
+			absoluteChangeKg: number;
+			/** Amount that must be replaced, in kg of the batch. */
+			movedKg: number;
+	  })
 	| Exclude<SolveResult, { status: 'optimal' }>;
 
 const EPS = 1e-6;
@@ -159,6 +174,14 @@ function requirementRow(glpk: any, input: SolveInput, r: Requirement, W: number)
 	return { name: `req_${r.Title}`, vars, bnds };
 }
 
+function costCapRow(glpk: any, input: SolveInput, costCap: number): Row {
+	return {
+		name: 'cost_cap',
+		vars: input.feeds.map((f, i) => ({ name: `x${i}`, coef: f.price as number })),
+		bnds: { type: glpk.GLP_UP, lb: 0, ub: costCap }
+	};
+}
+
 async function runLP(
 	glpk: any,
 	feeds: FeedInput[],
@@ -181,9 +204,62 @@ async function runLP(
 	return { ok, amounts: feeds.map((_, i) => Math.max(0, vars[`x${i}`] ?? 0)) };
 }
 
+async function runMinimumChangeLP(
+	glpk: any,
+	feeds: FeedInput[],
+	referenceAmounts: number[],
+	rows: Row[]
+): Promise<{ ok: boolean; amounts: number[] }> {
+	const lp = {
+		name: 'ration_minimum_change',
+		objective: {
+			direction: glpk.GLP_MIN,
+			name: 'absolute_change',
+			vars: feeds.flatMap((_, i) => [
+				{ name: `x${i}`, coef: 0 },
+				{ name: `change${i}`, coef: 1 }
+			])
+		},
+		subjectTo: rows,
+		bounds: feeds.flatMap((_, i) => [
+			{ name: `x${i}`, type: glpk.GLP_LO, lb: 0, ub: 0 },
+			{ name: `change${i}`, type: glpk.GLP_LO, lb: 0, ub: 0 }
+		])
+	};
+	for (let i = 0; i < feeds.length; i++) {
+		lp.subjectTo.push(
+			{
+				name: `change_up${i}`,
+				vars: [
+					{ name: `x${i}`, coef: 1 },
+					{ name: `change${i}`, coef: -1 }
+				],
+				bnds: { type: glpk.GLP_UP, lb: 0, ub: referenceAmounts[i] }
+			},
+			{
+				name: `change_down${i}`,
+				vars: [
+					{ name: `x${i}`, coef: -1 },
+					{ name: `change${i}`, coef: -1 }
+				],
+				bnds: { type: glpk.GLP_UP, lb: 0, ub: -referenceAmounts[i] }
+			}
+		);
+	}
+	const out = await glpk.solve(lp, { msglev: glpk.GLP_MSG_OFF, presol: true });
+	const ok = out?.result?.status === glpk.GLP_OPT;
+	const vars = out?.result?.vars ?? {};
+	return { ok, amounts: feeds.map((_, i) => Math.max(0, vars[`x${i}`] ?? 0)) };
+}
+
 /** Explain an infeasible problem: which single requirement cannot be reached at all. */
-async function diagnose(glpk: any, input: SolveInput, W: number): Promise<string[]> {
-	const rows = baseRows(glpk, input, W);
+async function diagnose(
+	glpk: any,
+	input: SolveInput,
+	W: number,
+	extraRows: Row[] = []
+): Promise<string[]> {
+	const rows = [...baseRows(glpk, input, W), ...extraRows];
 	const zero = () => 0;
 	const base = await runLP(glpk, input.feeds, zero, glpk.GLP_MIN, rows);
 	if (!base.ok)
@@ -265,6 +341,69 @@ export async function solveRation(glpk: any, input: SolveInput): Promise<SolveRe
 		footprint: mixFootprint(input.feeds, amounts, W),
 		checks: evaluate(input.feeds, amounts, input.requirements, W),
 		warnings
+	};
+}
+
+/**
+ * Re-optimize a ration while changing its composition as little as possible.
+ * The distance is the L1 distance from `referenceAmounts`. When the batch size
+ * stays fixed, half of that distance is the amount that must be replaced.
+ */
+export async function solveMinimumChange(
+	glpk: any,
+	input: MinimumChangeInput
+): Promise<MinimumChangeResult> {
+	const W = input.totalWeight ?? 100;
+	const needFootprint = isNum(input.footprintCap);
+	const invalid = validate(input, needFootprint);
+	if (!isNum(W) || W <= 0) invalid.push('Το μέγεθος παρτίδας πρέπει να είναι πάνω από 0 kg.');
+	if (input.referenceAmounts.length !== input.feeds.length)
+		invalid.push('Η αρχική σύνθεση πρέπει να έχει μία ποσότητα για κάθε τροφή.');
+	if (input.referenceAmounts.some((amount) => !isNum(amount) || amount < 0))
+		invalid.push('Η αρχική σύνθεση δεν μπορεί να έχει αρνητικές ή μη αριθμητικές ποσότητες.');
+	const referenceTotal = input.referenceAmounts.reduce((sum, amount) => sum + amount, 0);
+	if (isNum(W) && Math.abs(referenceTotal - W) > 1e-6 * Math.max(1, W))
+		invalid.push('Η αρχική σύνθεση πρέπει να έχει το ίδιο συνολικό βάρος με την παρτίδα.');
+	if (input.costCap !== undefined && (!isNum(input.costCap) || input.costCap < 0))
+		invalid.push('Το ανώτατο κόστος πρέπει να είναι μη αρνητικός αριθμός.');
+	if (invalid.length) return { status: 'invalid', reasons: invalid };
+
+	const warnings: string[] = [];
+	for (const r of active(input.requirements))
+		input.feeds.forEach((f, i) => {
+			if (!isNum(f[r.Title]))
+				warnings.push(`${name(f, i)}: δεν έχει τιμή για ${r.Title} (μετράει ως 0)`);
+		});
+
+	const rows = [
+		...baseRows(glpk, input, W),
+		...active(input.requirements).map((r) => requirementRow(glpk, input, r, W))
+	];
+	if (isNum(input.costCap)) {
+		rows.push(costCapRow(glpk, input, input.costCap));
+	}
+
+	const solved = await runMinimumChangeLP(glpk, input.feeds, input.referenceAmounts, rows);
+	if (!solved.ok) {
+		const extraRows = isNum(input.costCap) ? [costCapRow(glpk, input, input.costCap)] : [];
+		return { status: 'infeasible', reasons: await diagnose(glpk, input, W, extraRows) };
+	}
+	const amounts = solved.amounts;
+	const cost = input.feeds.reduce((sum, f, i) => sum + (f.price as number) * amounts[i], 0);
+	const absoluteChangeKg = amounts.reduce(
+		(sum, amount, i) => sum + Math.abs(amount - input.referenceAmounts[i]),
+		0
+	);
+	return {
+		status: 'optimal',
+		amounts,
+		cost,
+		costPerKg: cost / W,
+		footprint: mixFootprint(input.feeds, amounts, W),
+		checks: evaluate(input.feeds, amounts, input.requirements, W),
+		warnings,
+		absoluteChangeKg,
+		movedKg: absoluteChangeKg / 2
 	};
 }
 

@@ -1,0 +1,132 @@
+{
+  "study": "recoverable-ration-study",
+  "snapshot": "2026-10",
+  "created_at_utc": "2026-12-29T23:13:02.134Z",
+  "aggregation_rule": "average all weekly records in the month for the named market and stage",
+  "ingredients": [
+    {
+      "title": "Καλαμπόκι",
+      "price_eur_per_t": 248.333333,
+      "price_eur_per_kg": 0.248333333,
+      "market": "Ioannina",
+      "stage": "Price at farm gate",
+      "country": "EL",
+      "period_start": "2026-10-01",
+      "period_end": "2026-10-31",
+      "records": 3,
+      "source": "European Commission Agri-food Data Portal",
+      "source_url": "https://api.tech.ec.europa.eu/agrifood/api/cereal/prices?memberStateCodes=EL&productCodes=MAI%2CORGFOUR%2CBLTFOUR&beginDate=01/10/2026&endDate=31/10/2026"
+    },
+    {
+      "title": "Κριθάρι",
+      "price_eur_per_t": 233.333333,
+      "price_eur_per_kg": 0.233333333,
+      "market": "Ioannina",
+      "stage": "Price at farm gate",
+      "country": "EL",
+      "period_start": "2026-10-01",
+      "period_end": "2026-10-31",
+      "records": 3,
+      "source": "European Commission Agri-food Data Portal",
+      "source_url": "https://api.tech.ec.europa.eu/agrifood/api/cereal/prices?memberStateCodes=EL&productCodes=MAI%2CORGFOUR%2CBLTFOUR&beginDate=01/10/2026&endDate=31/10/2026"
+    },
+    {
+      "title": "Σιτάρι (μαλακό)",
+      "price_eur_per_t": 223.333333,
+      "price_eur_per_kg": 0.223333333,
+      "market": "Ioannina",
+      "stage": "Price at farm gate",
+      "country": "EL",
+      "period_start": "2026-10-01",
+      "period_end": "2026-10-31",
+      "records": 3,
+      "source": "European Commission Agri-food Data Portal",
+      "source_url": "https://api.tech.ec.europa.eu/agrifood/api/cereal/prices?memberStateCodes=EL&productCodes=MAI%2CORGFOUR%2CBLTFOUR&beginDate=01/10/2026&endDate=31/10/2026"
+    },
+    {
+      "title": "Σόγιας - 44",
+      "price_eur_per_t": 590.666667,
+      "price_eur_per_kg": 0.590666667,
+      "market": "Bologna",
+      "stage": "DELFIRST",
+      "country": "IT",
+      "period_start": "2026-10-01",
+      "period_end": "2026-10-31",
+      "records": 3,
+      "source": "European Commission Agri-food Data Portal",
+      "source_url": "https://api.tech.ec.europa.eu/agrifood/api/oilseeds/prices?memberStateCodes=IT&beginDate=01/10/2026&endDate=31/10/2026",
+      "product_type": "40-50% protein content"
+    },
+    {
+      "title": "Ηλίανθου",
+      "price_eur_per_t": 229.166667,
+      "price_eur_per_kg": 0.229166667,
+      "market": "Bologna",
+      "stage": "DELFIRST",
+      "country": "IT",
+      "period_start": "2026-10-01",
+      "period_end": "2026-10-31",
+      "records": 3,
+      "source": "European Commission Agri-food Data Portal",
+      "source_url": "https://api.tech.ec.europa.eu/agrifood/api/oilseeds/prices?memberStateCodes=IT&beginDate=01/10/2026&endDate=31/10/2026",
+      "product_type": "N.A."
+    },
+    {
+      "title": "Μπιζέλι",
+      "price_eur_per_t": 291.5,
+      "price_eur_per_kg": 0.2915,
+      "market": "Bologna",
+      "stage": "DELFIRST",
+      "country": "IT",
+      "period_start": "2026-10-01",
+      "period_end": "2026-10-31",
+      "records": 1,
+      "source": "European Commission Agri-food Data Portal",
+      "source_url": "https://api.tech.ec.europa.eu/agrifood/api/oilseeds/crops/prices?memberStateCodes=IT&beginDate=01/10/2026&endDate=31/10/2026",
+      "product_type": "Feed"
+    }
+  ],
+  "missing_data": [
+    "Greek prices for soybean meal, sunflower meal and peas",
+    "supplier prices for calcium carbonate, dicalcium phosphate and salt",
+    "veterinary confirmation of the requirement vector and inclusion limits"
+  ],
+  "sources": {
+    "ec_api_docs": "https://agridata.ec.europa.eu/extensions/API_Documentation/GeneralInfo.html",
+    "ec_openapi": "https://api.tech.ec.europa.eu/agrifood/v3/api-docs",
+    "footprints": "https://feedtables.com/content/climate-change-ilcd",
+    "requirements": "https://nap.nationalacademies.org/catalog/13298/nutrient-requirements-of-swine-eleventh-revised-edition"
+  },
+  "files": [
+    {
+      "file": "ec-cereal-prices.json",
+      "sha256": "7a2e4ec29519e1c3bd129a55e212f28aedae707ff3cedd35b9099ba95482e12b",
+      "bytes": 8460
+    },
+    {
+      "file": "ec-oilseed-prices.json",
+      "sha256": "1948bf992b9b480774b9c9d90a70c625d3bef7f2368f33004c38fbce9c435371",
+      "bytes": 12457
+    },
+    {
+      "file": "ec-oilseed-crop-prices.json",
+      "sha256": "9f9b8ea229f22f8a726adc2ca3fb2a6b7e1296c49390cce97aaeae5414c265dd",
+      "bytes": 1872
+    },
+    {
+      "file": "publicFeeds.json",
+      "sha256": "7480b9524ccce8a12e64a3b8fbf585faa58241846295fab91ea14a3aee538a27",
+      "bytes": 72519
+    },
+    {
+      "file": "prices.csv",
+      "sha256": "b5263cf4c2ad134efbf50ae569243ad99a5c2d4407a22936097ad655685d3f99",
+      "bytes": 1941
+    },
+    {
+      "file": "study-inputs.json",
+      "sha256": "7cba7b411fcc3073d884a607ea04adeb6cf68a57cf2dd4e43c5428e70f6b6ceb",
+      "bytes": 6538
+    }
+  ]
+}

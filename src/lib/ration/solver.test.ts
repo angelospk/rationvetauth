@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import glpkFactory from '../glpk.js/dist/glpk.js';
 import {
 	solveRation,
+	solveMinimumChange,
 	paretoFront,
 	evaluate,
 	mixFootprint,
@@ -319,6 +320,55 @@ describe('paretoFront (epsilon-constraint)', () => {
 		const uncached = await paretoFront(glpk, input, 4);
 		const cached = await paretoFront(glpk, input, 4, cheap);
 		expect(cached).toEqual(uncached);
+	});
+});
+
+describe('solveMinimumChange', () => {
+	it('keeps the reference mix when it satisfies the scenario cost cap', async () => {
+		const r = await solveMinimumChange(glpk, {
+			feeds: [A(), B()],
+			requirements: [cp('>', 150)],
+			referenceAmounts: [50, 50],
+			totalWeight: 100,
+			costCap: 30
+		});
+		expect(r.status).toBe('optimal');
+		if (r.status !== 'optimal') return;
+		close(r.amounts[0], 50);
+		close(r.amounts[1], 50);
+		close(r.absoluteChangeKg, 0);
+		close(r.movedKg, 0);
+	});
+
+	it('minimizes absolute composition change under nutrition and cost limits', async () => {
+		const r = await solveMinimumChange(glpk, {
+			feeds: [
+				{ ...A(), price: 0.2 },
+				{ ...B(), price: 0.4 }
+			],
+			requirements: [cp('>', 150)],
+			referenceAmounts: [0, 100],
+			totalWeight: 100,
+			costCap: 25
+		});
+		expect(r.status).toBe('optimal');
+		if (r.status !== 'optimal') return;
+		close(r.amounts[0], 75);
+		close(r.amounts[1], 25);
+		close(r.absoluteChangeKg, 150);
+		close(r.movedKg, 75);
+	});
+
+	it('rejects a reference mix with the wrong total weight', async () => {
+		const r = await solveMinimumChange(glpk, {
+			feeds: [A(), B()],
+			requirements: [cp('>', 150)],
+			referenceAmounts: [40, 40],
+			totalWeight: 100
+		});
+		expect(r.status).toBe('invalid');
+		if (r.status !== 'invalid') return;
+		expect(r.reasons.join(' ')).toContain('ίδιο συνολικό βάρος');
 	});
 });
 
