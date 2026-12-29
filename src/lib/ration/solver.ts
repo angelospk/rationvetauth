@@ -36,7 +36,7 @@ export interface SolveInput {
 	footprintCap?: number;
 	objective?: 'cost' | 'footprint';
 }
-export interface MinimumChangeInput extends SolveInput {
+export interface MinimumChangeInput extends Omit<SolveInput, 'objective'> {
 	/** Reference mix, in kg, with the same feed order and total weight as `feeds`. */
 	referenceAmounts: number[];
 	/** Maximum total batch cost in the same currency as `price * amount`. */
@@ -210,24 +210,9 @@ async function runMinimumChangeLP(
 	referenceAmounts: number[],
 	rows: Row[]
 ): Promise<{ ok: boolean; amounts: number[] }> {
-	const lp = {
-		name: 'ration_minimum_change',
-		objective: {
-			direction: glpk.GLP_MIN,
-			name: 'absolute_change',
-			vars: feeds.flatMap((_, i) => [
-				{ name: `x${i}`, coef: 0 },
-				{ name: `change${i}`, coef: 1 }
-			])
-		},
-		subjectTo: rows,
-		bounds: feeds.flatMap((_, i) => [
-			{ name: `x${i}`, type: glpk.GLP_LO, lb: 0, ub: 0 },
-			{ name: `change${i}`, type: glpk.GLP_LO, lb: 0, ub: 0 }
-		])
-	};
+	const changeRows: Row[] = [];
 	for (let i = 0; i < feeds.length; i++) {
-		lp.subjectTo.push(
+		changeRows.push(
 			{
 				name: `change_up${i}`,
 				vars: [
@@ -246,6 +231,22 @@ async function runMinimumChangeLP(
 			}
 		);
 	}
+	const lp = {
+		name: 'ration_minimum_change',
+		objective: {
+			direction: glpk.GLP_MIN,
+			name: 'absolute_change',
+			vars: feeds.flatMap((_, i) => [
+				{ name: `x${i}`, coef: 0 },
+				{ name: `change${i}`, coef: 1 }
+			])
+		},
+		subjectTo: [...rows, ...changeRows],
+		bounds: feeds.flatMap((_, i) => [
+			{ name: `x${i}`, type: glpk.GLP_LO, lb: 0, ub: 0 },
+			{ name: `change${i}`, type: glpk.GLP_LO, lb: 0, ub: 0 }
+		])
+	};
 	const out = await glpk.solve(lp, { msglev: glpk.GLP_MSG_OFF, presol: true });
 	const ok = out?.result?.status === glpk.GLP_OPT;
 	const vars = out?.result?.vars ?? {};
@@ -262,12 +263,24 @@ async function diagnose(
 	const rows = [...baseRows(glpk, input, W), ...extraRows];
 	const zero = () => 0;
 	const base = await runLP(glpk, input.feeds, zero, glpk.GLP_MIN, rows);
-	if (!base.ok)
+	if (!base.ok) {
+		const hasCostCap = extraRows.some((row) => row.name === 'cost_cap');
+		if (hasCostCap) {
+			const withoutCostCapRows = [
+				...baseRows(glpk, input, W),
+				...active(input.requirements).map((r) => requirementRow(glpk, input, r, W)),
+				...extraRows.filter((row) => row.name !== 'cost_cap')
+			];
+			const withoutCostCap = await runLP(glpk, input.feeds, zero, glpk.GLP_MIN, withoutCostCapRows);
+			if (withoutCostCap.ok)
+				return ['Το ανώτατο κόστος είναι πολύ χαμηλό για να τηρηθούν οι απαιτήσεις.'];
+		}
 		return [
 			isNum(input.footprintCap)
 				? 'Τα όρια των τροφών ή το μέγιστο αποτύπωμα δεν επιτρέπουν μείγμα με το σωστό σύνολο.'
 				: 'Τα όρια % των τροφών δεν επιτρέπουν σύνολο 100% (δες ελάχιστα και μέγιστα).'
 		];
+	}
 	const reasons: string[] = [];
 	for (const r of active(input.requirements)) {
 		const c = (f: FeedInput) => coef(f, r.Title);

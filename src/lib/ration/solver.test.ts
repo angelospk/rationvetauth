@@ -325,13 +325,15 @@ describe('paretoFront (epsilon-constraint)', () => {
 
 describe('solveMinimumChange', () => {
 	it('keeps the reference mix when it satisfies the scenario cost cap', async () => {
+		const referenceAmounts = [50, 50];
 		const r = await solveMinimumChange(glpk, {
 			feeds: [A(), B()],
 			requirements: [cp('>', 150)],
-			referenceAmounts: [50, 50],
+			referenceAmounts,
 			totalWeight: 100,
 			costCap: 30
 		});
+		expect(referenceAmounts).toEqual([50, 50]);
 		expect(r.status).toBe('optimal');
 		if (r.status !== 'optimal') return;
 		close(r.amounts[0], 50);
@@ -369,6 +371,19 @@ describe('solveMinimumChange', () => {
 		expect(r.status).toBe('invalid');
 		if (r.status !== 'invalid') return;
 		expect(r.reasons.join(' ')).toContain('ίδιο συνολικό βάρος');
+	});
+
+	it('explains when the cost cap causes infeasibility', async () => {
+		const r = await solveMinimumChange(glpk, {
+			feeds: [A(), B()],
+			requirements: [cp('>', 150)],
+			referenceAmounts: [50, 50],
+			totalWeight: 100,
+			costCap: 15
+		});
+		expect(r.status).toBe('infeasible');
+		if (r.status !== 'infeasible') return;
+		expect(r.reasons.join(' ')).toContain('ανώτατο κόστος');
 	});
 });
 

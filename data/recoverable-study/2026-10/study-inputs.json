@@ -2,8 +2,7 @@
   "manifest": {
     "study": "recoverable-ration-study",
     "snapshot": "2026-10",
-    "created_at_utc": "2026-12-29T23:13:02.134Z",
-    "aggregation_rule": "average all weekly records in the month for the named market and stage",
+    "aggregation_rule": "average all weekly records in the month for the named market and stage; peas use the monthly crop record",
     "ingredients": [
       {
         "title": "Καλαμπόκι",
@@ -97,7 +96,11 @@
       "ec_openapi": "https://api.tech.ec.europa.eu/agrifood/v3/api-docs",
       "footprints": "https://feedtables.com/content/climate-change-ilcd",
       "requirements": "https://nap.nationalacademies.org/catalog/13298/nutrient-requirements-of-swine-eleventh-revised-edition"
-    }
+    },
+    "unit_assumptions": [
+      "The oilseed-crops endpoint has no unit field in its response. The API documentation defines that value as EUR/tonne."
+    ],
+    "determinism_note": "created_at_utc is stored only in manifest.json so study-inputs.json remains deterministic across rebuilds."
   },
   "feeds": [
     {
@@ -166,7 +169,7 @@
       "footprint": 0.554,
       "footprint_ref": "Sunflower meal, dehulled, Ukraine, ex port",
       "CrudeProtein": 291,
-      "DEswine": 0,
+      "DEswine": null,
       "MEswine": 2543,
       "Lysine": 14.9,
       "CrudeFiber": 225,
