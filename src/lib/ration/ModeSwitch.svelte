@@ -6,10 +6,10 @@
 		{
 			id: 'auto',
 			href: '/newration/linear',
-			title: 'Υπολογισμός',
+			title: 'Αυτόματα',
 			note: 'βρίσκει το φθηνότερο μείγμα'
 		},
-		{ id: 'manual', href: '/newration', title: 'Χειροκίνητη σύνθεση', note: 'βάζεις εσύ τα κιλά' }
+		{ id: 'manual', href: '/newration', title: 'Χειροκίνητα', note: 'βάζεις εσύ τα κιλά' }
 	] as const;
 </script>
 
