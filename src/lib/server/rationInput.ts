@@ -1,4 +1,4 @@
-import type { Requirement } from '$lib/ration/solver';
+import type { Requirement } from '#lib/ration/solver.ts';
 
 export type SavedRationInput = {
 	rationName: string;

@@ -1,7 +1,7 @@
 import PocketBase from 'pocketbase';
-import { env } from '$env/dynamic/public';
+import { PUBLIC_POCKETBASE_URL } from '$app/env/public';
 
-export const POCKETBASE_URL = env.PUBLIC_POCKETBASE_URL || 'https://rationvetauth.pockethost.io/';
+export const POCKETBASE_URL = PUBLIC_POCKETBASE_URL || 'https://rationvetauth.pockethost.io/';
 
 export function createServerPocketBase(): PocketBase {
 	return new PocketBase(POCKETBASE_URL);

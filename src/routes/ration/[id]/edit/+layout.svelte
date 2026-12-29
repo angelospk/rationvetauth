@@ -1,5 +1,5 @@
 <script>
-	import { authState } from "$lib/pocketbase.svelte";
+	import { authState } from "#lib/pocketbase.svelte.ts";
 	let { children } = $props();
 </script>
 {#if authState.user}

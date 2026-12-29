@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { createServerPocketBase } from '$lib/server/pocketbase';
+import { createServerPocketBase } from '#lib/server/pocketbase.ts';
 
 const CACHE_CONTROL = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
 let cachedData: { pub: unknown; orologies: unknown } | null = null;

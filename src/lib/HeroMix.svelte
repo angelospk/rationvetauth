@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import MixDisc, { MIX_COLORS } from '$lib/ration/MixDisc.svelte';
+	import MixDisc, { MIX_COLORS } from '#lib/ration/MixDisc.svelte';
 
 	// Illustrative broiler mix (% of the feed), not a solver result.
 	const feeds = [

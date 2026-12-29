@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { appState } from '$lib/stores/data.svelte';
-	import type { State, TableState } from '$lib/stores/types';
-	import FeedsTable from '$lib/FeedsTable.svelte';
-	import TablePlaceHolder from '$lib/TablePlaceHolder.svelte';
-	import { page } from '$app/stores';
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { appState } from '#lib/stores/data.svelte.ts';
+	import type { State, TableState } from '#lib/stores/types.ts';
+	import FeedsTable from '#lib/FeedsTable.svelte';
+	import TablePlaceHolder from '#lib/TablePlaceHolder.svelte';
+	import { page } from '$app/state';
+	import { authState, pb } from '#lib/pocketbase.svelte.ts';
 
 	import { AccordionItem, getToastStore, Accordion, clipboard } from '@skeletonlabs/skeleton';
 	import type {  ToastSettings } from '@skeletonlabs/skeleton';
-	import RationInfo from '$lib/RationInfo.svelte';
+	import RationInfo from '#lib/RationInfo.svelte';
 	import { goto } from '$app/navigation';
-	import LoadingCircles from '$lib/Loading Circles.svelte';
-	import EditableTable from '$lib/EditableTable.svelte';
+	import LoadingCircles from '#lib/Loading Circles.svelte';
+	import EditableTable from '#lib/EditableTable.svelte';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'This message will auto-hide after 3 seconds.',
@@ -30,7 +30,7 @@
 					(data as { isAdmin?: boolean } | undefined)?.isAdmin)
 		)
 	);
-	const shareUrl = $derived(`${$page.url.origin}/ration/${$page.params.id || ''}`);
+	const shareUrl = $derived(`${page.url.origin}/ration/${page.params.id || ''}`);
 
 	$effect(() => {
 		const loaded = data?.ration as State | undefined;
@@ -71,12 +71,12 @@
 					try {
 						ration.rationName = rationName;
 						ration.producerName = producerName;
-						await pb.collection('rations').update($page.params.id || '', ration);
+						await pb.collection('rations').update(page.params.id || '', ration);
 						te.message = 'Το σιτηρέσιο αποθηκεύτηκε επιτυχώς!';
 						te.background = 'bg-green-600';
 						toastStore.trigger(te);
 
-						let index = appState.userRations.findIndex((r) => r.id == $page.params.id);
+						let index = appState.userRations.findIndex((r) => r.id == page.params.id);
 						if (index !== -1) {
 							appState.userRations[index] = { ...appState.userRations[index], ...ration };
 						}

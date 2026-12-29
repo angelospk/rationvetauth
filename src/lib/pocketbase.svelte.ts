@@ -1,7 +1,7 @@
 import PocketBase from 'pocketbase';
-import { env } from '$env/dynamic/public';
-import { appState } from '$lib/stores/data.svelte';
-import type { Feed, State } from '$lib/stores/types';
+import { PUBLIC_POCKETBASE_URL } from '$app/env/public';
+import { appState } from '#lib/stores/data.svelte.ts';
+import type { Feed, State } from '#lib/stores/types.ts';
 
 const DEFAULT_POCKETBASE_URL = 'https://rationvetauth.pockethost.io/';
 
@@ -11,7 +11,7 @@ const DEFAULT_POCKETBASE_URL = 'https://rationvetauth.pockethost.io/';
  * @return {PocketBase} The new instance of PocketBase.
  */
 export function createInstance() {
-	return new PocketBase(env.PUBLIC_POCKETBASE_URL || DEFAULT_POCKETBASE_URL);
+	return new PocketBase(PUBLIC_POCKETBASE_URL || DEFAULT_POCKETBASE_URL);
 }
 
 export const pb = createInstance();

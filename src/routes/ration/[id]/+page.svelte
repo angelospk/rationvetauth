@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { appState } from '$lib/stores/data.svelte';
-	import type { State, TableState } from '$lib/stores/types';
-	import FeedsTable from '$lib/FeedsTable.svelte';
-	import TablePlaceHolder from '$lib/TablePlaceHolder.svelte';
-	import { authState } from '$lib/pocketbase.svelte';
+	import { appState } from '#lib/stores/data.svelte.ts';
+	import type { State, TableState } from '#lib/stores/types.ts';
+	import FeedsTable from '#lib/FeedsTable.svelte';
+	import TablePlaceHolder from '#lib/TablePlaceHolder.svelte';
+	import { authState } from '#lib/pocketbase.svelte.ts';
 
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
-	import RationInfo from '$lib/RationInfo.svelte';
-	import LoadingCircles from '$lib/Loading Circles.svelte';
-	import RationResult from '$lib/ration/RationResult.svelte';
+	import RationInfo from '#lib/RationInfo.svelte';
+	import LoadingCircles from '#lib/Loading Circles.svelte';
+	import RationResult from '#lib/ration/RationResult.svelte';
 	let { data } = $props();
 	let ration = $derived(data.ration as State);
 	const print = () => {

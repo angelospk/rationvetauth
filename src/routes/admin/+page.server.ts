@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions } from './$types';
-import { loginAdmin } from '$lib/server/auth';
-import { checkAuthRateLimit } from '$lib/server/rateLimit';
+import { loginAdmin } from '#lib/server/auth.ts';
+import { checkAuthRateLimit } from '#lib/server/rateLimit.ts';
 
 export const actions: Actions = {
 	login: async (event) => {

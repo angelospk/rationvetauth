@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { loginUser } from '$lib/server/auth';
-import { checkAuthRateLimit } from '$lib/server/rateLimit';
+import { loginUser } from '#lib/server/auth.ts';
+import { checkAuthRateLimit } from '#lib/server/rateLimit.ts';
 
 export const load: PageServerLoad = ({ url }) => ({ comingFrom: url.href });
 

@@ -1,6 +1,6 @@
 import { error, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import type { State } from '$lib/stores/types';
+import type { State } from '#lib/stores/types.ts';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const rationId = url.searchParams.get('id')?.trim() || '';

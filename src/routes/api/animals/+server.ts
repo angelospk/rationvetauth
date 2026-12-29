@@ -1,4 +1,4 @@
-import { animals } from '$lib/animaldata';
+import { animals } from '#lib/animaldata.js';
 
 type SimplifiedAnimals = Record<string, Record<string, string[]>>;
 const simplifiedAnimals: SimplifiedAnimals = {};

@@ -1,8 +1,8 @@
 <script lang="ts">
- import type { Feed } from '$lib/stores/types';
+ import type { Feed } from '#lib/stores/types.ts';
  import { goto } from '$app/navigation';
- import { appState } from '$lib/stores/data.svelte';
- import { loadUserData } from '$lib/pocketbase.svelte';
+ import { appState } from '#lib/stores/data.svelte.ts';
+ import { loadUserData } from '#lib/pocketbase.svelte.ts';
  import { onMount } from 'svelte';
  let loaded = $state(false);
  onMount(async () => { await loadUserData(); loaded = true; });

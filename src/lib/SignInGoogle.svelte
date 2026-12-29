@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { pb, loadUserData, syncServerSession } from '$lib/pocketbase.svelte';
+	import { pb, loadUserData, syncServerSession } from '#lib/pocketbase.svelte.ts';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
 	let { text } = $props();

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { authState, pb } from "$lib/pocketbase.svelte";
+import { authState, pb } from "#lib/pocketbase.svelte.ts";
     
 let email = $state('');
 let res = $state();

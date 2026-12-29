@@ -1,5 +1,5 @@
 <script lang="ts">
-	import EpsilonFigure from '$lib/figures/EpsilonFigure.svelte';
+	import EpsilonFigure from '#lib/figures/EpsilonFigure.svelte';
 	let { visible = true } = $props();
 	// Sources behind the numbers on this page. DOIs checked on Crossref, 2026-12-12.
 	const refs = [

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { State } from '$lib/stores/types';
+	import type { State } from '#lib/stores/types.ts';
 	let { ration }: { ration: State } = $props();
 	const solver = $derived((ration.tableState as any)?.solver);
 	const rows = $derived((ration.tableState as any)?.selfeeds ?? []);

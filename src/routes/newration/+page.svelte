@@ -1,11 +1,11 @@
 <script lang="ts">
 	import AccordionSaveShare from '../../lib/AccordionSaveShare.svelte';
-	import EditableTable from '$lib/EditableTable.svelte';
-	import { authState } from '$lib/pocketbase.svelte';
-	import type { State } from '$lib/stores/types';
-	import RationInfo from '$lib/RationInfo.svelte';
+	import EditableTable from '#lib/EditableTable.svelte';
+	import { authState } from '#lib/pocketbase.svelte.ts';
+	import type { State } from '#lib/stores/types.ts';
+	import RationInfo from '#lib/RationInfo.svelte';
 	import { onMount } from 'svelte';
-	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
+	import ModeSwitch from '#lib/ration/ModeSwitch.svelte';
 
 	let { data } = $props();
 	let record = $state<State | undefined>();

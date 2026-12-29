@@ -11,15 +11,15 @@
 		type PopupSettings
 	} from '@skeletonlabs/skeleton';
 	import { computePosition, autoUpdate, offset, shift, flip, arrow, inline } from '@floating-ui/dom';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { pb, authState, loadUserData } from '$lib/pocketbase.svelte';
-	import { appState } from '$lib/stores/data.svelte';
-	import type { Feed } from '$lib/stores/types';
-	import ModalExampleList from '$lib/ModalListaTrofes.svelte';
-	import ModalTrofes from '$lib/ModalTrofes.svelte';
-	import ThemeToggle from '$lib/ThemeToggle.svelte';
+	import { pb, authState, loadUserData } from '#lib/pocketbase.svelte.ts';
+	import { appState } from '#lib/stores/data.svelte.ts';
+	import type { Feed } from '#lib/stores/types.ts';
+	import ModalExampleList from '#lib/ModalListaTrofes.svelte';
+	import ModalTrofes from '#lib/ModalTrofes.svelte';
+	import ThemeToggle from '#lib/ThemeToggle.svelte';
 
 	initializeStores();
 	let { children, data } = $props();
@@ -102,12 +102,12 @@
 				<span>Σιτηρέσια</span>
 			</a>
 			<nav aria-label="Κύρια πλοήγηση">
-				<a href="/newration/linear" aria-current={$page.url.pathname.startsWith('/newration') ? 'page' : undefined}>Σιτηρέσιο</a>
+				<a href="/newration/linear" aria-current={page.url.pathname.startsWith('/newration') ? 'page' : undefined}>Σιτηρέσιο</a>
 				{#if authState.user}
-					<a href="/feeds" aria-current={$page.url.pathname.startsWith('/feeds') ? 'page' : undefined}>Τροφές</a>
-					<a href="/rations" aria-current={$page.url.pathname.startsWith('/ration') ? 'page' : undefined}>Σιτηρέσια μου</a>
+					<a href="/feeds" aria-current={page.url.pathname.startsWith('/feeds') ? 'page' : undefined}>Τροφές</a>
+					<a href="/rations" aria-current={page.url.pathname.startsWith('/ration') ? 'page' : undefined}>Σιτηρέσια μου</a>
 				{/if}
-				<a href="/about" aria-current={$page.url.pathname === '/about' ? 'page' : undefined}>Πληροφορίες</a>
+				<a href="/about" aria-current={page.url.pathname === '/about' ? 'page' : undefined}>Πληροφορίες</a>
 				{#if authState.user}
 					<button aria-label="Μενού χρήστη" class="user" use:popup={popupUser}>
 						<svg width="22" height="22" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13a8.949 8.949 0 0 1-4.951-1.488A3.987 3.987 0 0 1 9 13h2a3.987 3.987 0 0 1 3.951 3.512A8.949 8.949 0 0 1 10 18Z"/></svg>
@@ -179,7 +179,7 @@
 					</div>
 					<div class="hidden italic print:block">
 						© {new Date().getFullYear()} | Δημιουργήθηκε στο:
-						<a href={$page.url.toString()}>{$page.url.origin}</a>
+						<a href={page.url.toString()}>{page.url.origin}</a>
 					</div>
 				</div>
 			</div>

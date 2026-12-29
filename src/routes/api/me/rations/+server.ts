@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseSavedRationInput } from '$lib/server/rationInput';
+import { parseSavedRationInput } from '#lib/server/rationInput.ts';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) {

@@ -1,4 +1,4 @@
-import type { Feed } from '$lib/stores/types';
+import type { Feed } from '#lib/stores/types.ts';
 
 export type FeedGuidance = {
 	min: number;

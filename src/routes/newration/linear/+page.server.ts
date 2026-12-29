@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { createServerPocketBase } from '$lib/server/pocketbase';
+import { createServerPocketBase } from '#lib/server/pocketbase.ts';
 
 const SETTINGS_RECORD_ID = 'ucz1zj2wgphtqc3';
 

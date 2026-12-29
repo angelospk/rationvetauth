@@ -6,16 +6,16 @@
 	import { normalizeGreek } from './greekfuncts';
 	import { convertRationMixtoFeed } from './ration/mix';
 	import { type AutocompleteOption } from '@skeletonlabs/skeleton';
-	import { appState } from '$lib/stores/data.svelte';
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { appState } from '#lib/stores/data.svelte.ts';
+	import { authState, pb } from '#lib/pocketbase.svelte.ts';
 	import type {
 		AnimalReqs,
 		Column,
 		Feed,
 		State,
 		TableState
-	} from '$lib/stores/types';
-	import TablePlaceHolder from '$lib/TablePlaceHolder.svelte';
+	} from '#lib/stores/types.ts';
+	import TablePlaceHolder from '#lib/TablePlaceHolder.svelte';
 	import { getModalStore, getToastStore } from '@skeletonlabs/skeleton';
 	import { type ToastSettings } from '@skeletonlabs/skeleton';
 	import { onMount } from 'svelte';

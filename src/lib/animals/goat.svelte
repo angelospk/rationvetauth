@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GOAT_VALUES } from '$lib/animaldata';
+    import { GOAT_VALUES } from '#lib/animaldata.js';
 
     let goatType = $state(""); // This will store the selected type for the goat (dairy, meat, etc.)
     let stage = $state(""); // This will store the selected stage for the goat

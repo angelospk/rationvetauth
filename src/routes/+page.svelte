@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { authState } from '$lib/pocketbase.svelte';
-	import HeroMix from '$lib/HeroMix.svelte';
-	import HowItWorks from '$lib/figures/HowItWorks.svelte';
+	import { authState } from '#lib/pocketbase.svelte.ts';
+	import HeroMix from '#lib/HeroMix.svelte';
+	import HowItWorks from '#lib/figures/HowItWorks.svelte';
 	import LoginComponent from './login/LoginComponent.svelte';
 
 </script>

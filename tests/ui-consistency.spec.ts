@@ -18,8 +18,8 @@ test.describe('consistent public UI', () => {
    await page.goto(route);
    const modes = page.getByRole('navigation', { name: 'Τρόπος σύνθεσης' });
    await expect(modes).toBeVisible();
-   await expect(modes.getByRole('link', { name: /Υπολογισμός/ })).toBeVisible();
-   await expect(modes.getByRole('link', { name: /Χειροκίνητη σύνθεση/ })).toBeVisible();
+   await expect(modes.getByRole('link', { name: /Αυτόματα/ })).toBeVisible();
+   await expect(modes.getByRole('link', { name: /Χειροκίνητα/ })).toBeVisible();
   }
  });
  test('manual table explains its add controls', async ({ page }) => {

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import SignInGoogle from '../../lib/SignInGoogle.svelte';
 
-	import { authState } from '$lib/pocketbase.svelte';
-	import SignInFacebook from '$lib/SignInFacebook.svelte';
+	import { authState } from '#lib/pocketbase.svelte.ts';
+	import SignInFacebook from '#lib/SignInFacebook.svelte';
 	import { enhance } from '$app/forms';
-	import LoadingCircles from '$lib/Loading Circles.svelte';
+	import LoadingCircles from '#lib/Loading Circles.svelte';
 
 	import { RadioGroup, RadioItem, getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';

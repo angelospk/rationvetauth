@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
-	import LoadingCircles from '$lib/Loading Circles.svelte';
-	import SignInFacebook from '$lib/SignInFacebook.svelte';
-	import SignInGoogle from '$lib/SignInGoogle.svelte';
-	import { pb } from '$lib/pocketbase.svelte';
-	import { appState } from '$lib/stores/data.svelte';
+	import LoadingCircles from '#lib/Loading Circles.svelte';
+	import SignInFacebook from '#lib/SignInFacebook.svelte';
+	import SignInGoogle from '#lib/SignInGoogle.svelte';
+	import { pb } from '#lib/pocketbase.svelte.ts';
+	import { appState } from '#lib/stores/data.svelte.ts';
 	import { getToastStore, type ToastSettings } from '@skeletonlabs/skeleton';
 	import { onMount } from 'svelte';
 

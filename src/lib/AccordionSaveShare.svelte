@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { clipboard, getToastStore } from '@skeletonlabs/skeleton';
-	import { authState, pb } from '$lib/pocketbase.svelte';
-	import type { State } from '$lib/stores/types';
+	import { authState, pb } from '#lib/pocketbase.svelte.ts';
+	import type { State } from '#lib/stores/types.ts';
 	import { appState } from './stores/data.svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	const toastStore = getToastStore();
 	let record = $state<State>();
 	let copied = $state(false);
@@ -58,9 +58,9 @@
 		>
 		<div class="share-pop">
 			{#if record?.id}<p>Αντέγραψε τον σύνδεσμο του σιτηρεσίου.</p>
-				<code>{$page.url.origin}/ration/{record.id}</code><button
+				<code>{page.url.origin}/ration/{record.id}</code><button
 					class="copy"
-					use:clipboard={`${$page.url.origin}/ration/${record.id}`}
+					use:clipboard={`${page.url.origin}/ration/${record.id}`}
 					onclick={copy}>{copied ? 'Αντιγράφηκε ✓' : 'Αντιγραφή συνδέσμου'}</button
 				>{:else}<p>Αποθήκευσε πρώτα το σιτηρέσιο.</p>{/if}
 		</div>

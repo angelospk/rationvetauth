@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { authState } from '$lib/pocketbase.svelte';
+	import { authState } from '#lib/pocketbase.svelte.ts';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 
 	let initialized = false;

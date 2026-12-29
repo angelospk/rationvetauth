@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Architecture from "$lib/figures/Architecture.svelte";
+	import Architecture from "#lib/figures/Architecture.svelte";
 </script>
 
 <section class="intro">

@@ -1,5 +1,5 @@
-import { pb } from '$lib/pocketbase.svelte';
-import type { Feed, State } from '$lib/stores/types';
+import { pb } from '#lib/pocketbase.svelte.ts';
+import type { Feed, State } from '#lib/stores/types.ts';
 
 export interface ConvertMixOptions {
 	feeds: Feed[];

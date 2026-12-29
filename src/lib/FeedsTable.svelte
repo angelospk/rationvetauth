@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { popup } from '@skeletonlabs/skeleton';
 	import type { PopupSettings } from '@skeletonlabs/skeleton';
-	import { authState, pb } from '$lib/pocketbase.svelte';
+	import { authState, pb } from '#lib/pocketbase.svelte.ts';
 	import type { Feed, TableState, Column, State } from './stores/types';
 	import { onMount } from 'svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';

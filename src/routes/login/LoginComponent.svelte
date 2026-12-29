@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { pb, loadUserData, syncServerSession } from '$lib/pocketbase.svelte';
-	import SignInGoogle from '$lib/SignInGoogle.svelte';
+	import { pb, loadUserData, syncServerSession } from '#lib/pocketbase.svelte.ts';
+	import SignInGoogle from '#lib/SignInGoogle.svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ToastSettings } from '@skeletonlabs/skeleton';
-	import SignInFacebook from '$lib/SignInFacebook.svelte';
+	import SignInFacebook from '#lib/SignInFacebook.svelte';
 	const toastStore = getToastStore();
 	let te: ToastSettings = {
 		message: 'This message will auto-hide after 3 seconds.',

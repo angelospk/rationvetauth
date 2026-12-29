@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { getToastStore } from '@skeletonlabs/skeleton';
-	import { animals } from '$lib/animaldata';
-	import { appState } from '$lib/stores/data.svelte';
-	import { authState, pb } from '$lib/pocketbase.svelte';
-	import { normalizeGreek } from '$lib/greekfuncts';
-	import type { Feed } from '$lib/stores/types';
+	import { animals } from '#lib/animaldata.js';
+	import { appState } from '#lib/stores/data.svelte.ts';
+	import { authState, pb } from '#lib/pocketbase.svelte.ts';
+	import { normalizeGreek } from '#lib/greekfuncts.ts';
+	import type { Feed } from '#lib/stores/types.ts';
 	import {
 		solveRation,
 		paretoFront,
@@ -14,16 +14,16 @@
 		type ParetoPoint,
 		type Requirement,
 		type SolveResult
-	} from '$lib/ration/solver';
-	import { getGlpk } from '$lib/ration/glpk';
-	import { footprintOf } from '$lib/ration/footprint';
-	import { parseNum, templateRequirements, buildSavedState } from '$lib/ration/workspace';
-	import { guidanceForFeed } from '$lib/ration/feedGuidance';
-	import ParetoChart from '$lib/ration/ParetoChart.svelte';
-	import MixDisc, { MIX_COLORS } from '$lib/ration/MixDisc.svelte';
-	import References from '$lib/ration/References.svelte';
-	import ModeSwitch from '$lib/ration/ModeSwitch.svelte';
-	import RationResult from '$lib/ration/RationResult.svelte';
+	} from '#lib/ration/solver.ts';
+	import { getGlpk } from '#lib/ration/glpk.ts';
+	import { footprintOf } from '#lib/ration/footprint.ts';
+	import { parseNum, templateRequirements, buildSavedState } from '#lib/ration/workspace.ts';
+	import { guidanceForFeed } from '#lib/ration/feedGuidance.ts';
+	import ParetoChart from '#lib/ration/ParetoChart.svelte';
+	import MixDisc, { MIX_COLORS } from '#lib/ration/MixDisc.svelte';
+	import References from '#lib/ration/References.svelte';
+	import ModeSwitch from '#lib/ration/ModeSwitch.svelte';
+	import RationResult from '#lib/ration/RationResult.svelte';
 	import { goto } from '$app/navigation';
 
 	let { data } = $props();

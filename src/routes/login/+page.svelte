@@ -1,6 +1,6 @@
 <script lang="ts">
 	import LoginComponent from './LoginComponent.svelte';
-	import { authState } from '$lib/pocketbase.svelte';
+	import { authState } from '#lib/pocketbase.svelte.ts';
 </script>
 
 {#if authState.user}

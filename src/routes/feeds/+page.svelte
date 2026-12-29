@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { authState, pb, loadUserData } from '$lib/pocketbase.svelte';
+	import { authState, pb, loadUserData } from '#lib/pocketbase.svelte.ts';
 	import {
 		Accordion,
 		AccordionItem,
 		getModalStore
 	} from '@skeletonlabs/skeleton';
-	import EditObject from '$lib/EditObject.svelte';
-	import { appState } from '$lib/stores/data.svelte';
+	import EditObject from '#lib/EditObject.svelte';
+	import { appState } from '#lib/stores/data.svelte.ts';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import type { ModalSettings, ToastSettings } from '@skeletonlabs/skeleton';
 	import { onMount } from 'svelte';
-	import type { Feed } from '$lib/stores/types';
-	import FeedDetails from '$lib/FeedDetails.svelte';
-	import { guidanceForFeed } from '$lib/ration/feedGuidance';
+	import type { Feed } from '#lib/stores/types.ts';
+	import FeedDetails from '#lib/FeedDetails.svelte';
+	import { guidanceForFeed } from '#lib/ration/feedGuidance.ts';
 	const modalStore = getModalStore();
 	let loaded = $state(false);
 	const modal: ModalSettings = {

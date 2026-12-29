@@ -1,6 +1,6 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import type { RecordModel } from 'pocketbase';
-import { createServerPocketBase } from '$lib/server/pocketbase';
+import { createServerPocketBase } from '#lib/server/pocketbase.ts';
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
 	const parts = token.split('.');
