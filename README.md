@@ -1,94 +1,54 @@
-# Εφαρμογή Βελτιστοποίησης Σιτηρεσίων (Ration Optimizer)
+# Ration Optimizer (Βελτιστοποίηση Σιτηρεσίων)
 
 <a href="https://deepwiki.com/angelospk/rationvetauth"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 
-Μια ολοκληρωμένη διαδικτυακή εφαρμογή για τον υπολογισμό και τη βελτιστοποίηση σιτηρεσίων παραγωγικών ζώων. Σχεδιασμένη για φοιτητές Κτηνιατρικής/Γεωπονίας, επαγγελματίες και ιδιώτες που επιθυμούν να δημιουργήσουν ισορροπημένα και οικονομικά σιτηρέσια.
+Διαδικτυακή εφαρμογή υπολογισμού και βελτιστοποίησης σιτηρεσίων παραγωγικών ζώων, που αναπτύχθηκε στο πλαίσιο διπλωματικής εργασίας. Απευθύνεται σε φοιτητές Κτηνιατρικής/Γεωπονίας και επαγγελματίες που θέλουν να συνθέτουν ισορροπημένα σιτηρέσια με το ελάχιστο δυνατό κόστος.
 
-## 🚀 Δυνατότητες
+Live demo: [rationvetauth.vercel.app](https://rationvetauth.vercel.app)
 
-- **Βελτιστοποίηση Κόστους**: Χρήση Γραμμικού Προγραμματισμού (Linear Programming - GLPK) για την ελαχιστοποίηση του κόστους διατροφής, καλύπτοντας ταυτόχρονα όλες τις θρεπτικές ανάγκες.
-- **Διαχείριση Χρηστών**: Σύστημα εγγραφής και σύνδεσης χρηστών (Φοιτητές & Ιδιώτες) με χρήση PocketBase.
-- **Προσαρμοσμένη Βάση Δεδομένων**:
-    - **Οι Τροφές μου**: Δυνατότητα προσθήκης και επεξεργασίας τροφών με τις δικές τους θρεπτικές αναλύσεις και τιμές.
-    - **Τα Σιτηρέσιά μου**: Αποθήκευση, προβολή και επεξεργασία παλαιότερων σιτηρεσίων.
-- **Ευελιξία**: Υποστήριξη για διάφορα είδη ζώων και παραμετροποίηση περιορισμών (π.χ. μέγιστη/ελάχιστη ποσότητα τροφής).
-- **Φιλικό Περιβάλλον**: Μοντέρνος σχεδιασμός με χρήση SvelteKit, Skeleton UI και Tailwind CSS.
+## Τι κάνει
 
-## 🛠️ Τεχνολογίες
+- **Βελτιστοποίηση κόστους στον browser**: Χρησιμοποιεί Γραμμικό Προγραμματισμό (`GLPK.js`) client-side για να ελαχιστοποιήσει το ημερήσιο κόστος διατροφής, ικανοποιώντας τις θρεπτικές ανάγκες του ζώου και τα όρια κάθε ζωοτροφής.
+- **Διαχείριση ζωοτροφών**: Προσθήκη και επεξεργασία προσαρμοσμένων ζωοτροφών με δικές σας θρεπτικές αναλύσεις και τιμές.
+- **Αποθήκευση σιτηρεσίων**: Εγγραφή/σύνδεση μέσω PocketBase (email, Google, Facebook) για αποθήκευση, επεξεργασία και διαμοιρασμό σιτηρεσίων.
+- **Εξαγωγή και μελέτη**: Υποστήριξη εξαγωγής σε Excel (`@e965/xlsx`) και scripts αξιολόγησης στον φάκελο `scripts/` και `docs/`.
 
-Το project βασίζεται σε σύγχρονες τεχνολογίες web:
+## Αρχιτεκτονική
 
-- **Frontend**: [SvelteKit](https://kit.svelte.dev/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) & [Skeleton UI](https://www.skeleton.dev/)
-- **Backend/Database**: [PocketBase](https://pocketbase.io/)
-- **Optimization Solver**: [GLPK.js](https://github.com/jvail/glpk.js) (GNU Linear Programming Kit port for JS) & [Yalps](https://github.com/IainNZ/yalps)
+Η επίλυση του μοντέλου γραμμικού προγραμματισμού τρέχει τοπικά στον browser μέσω WebAssembly (`src/lib/glpk.js`). Το PocketBase χρησιμοποιείται για αυθεντικοποίηση χρηστών και αποθήκευση ζωοτροφών/σιτηρεσίων.
 
-## 📊 Ροή Εργασίας (Workflow)
+- **Frontend**: Svelte 5, SvelteKit, Tailwind CSS, Skeleton UI
+- **Solver**: GLPK.js
+- **Backend / Auth**: PocketBase
 
-```mermaid
-graph TD
-    A[Επισκέπτης] -->|Εγγραφή/Σύνδεση| B(Χρήστης)
-    B --> C{Επιλογές}
-    C -->|Διαχείριση Τροφών| D[Οι Τροφές μου]
-    C -->|Δημιουργία Σιτηρεσίου| E[Νέο Σιτηρέσιο]
-    C -->|Ιστορικό| F[Τα Σιτηρέσιά μου]
-    D --> E
-    E --> G[Επιλογή Ζώου]
-    G --> H[Επιλογή Τροφών]
-    H --> I[Ορισμός Περιορισμών]
-    I --> J[Επίλυση με GLPK]
-    J --> K[Προβολή Αποτελέσματος]
-    K --> L[Αποθήκευση]
+## Τοπική εκτέλεση
+
+Απαιτείται Node.js 24+ (ή Bun).
+
+```bash
+git clone https://github.com/angelospk/rationvetauth.git
+cd rationvetauth
+npm install
+npm run dev
 ```
 
-## 🏗️ Αρχιτεκτονική
+Η εφαρμογή ανοίγει στο `http://localhost:5173`.
 
-Η εφαρμογή τρέχει εξ ολοκλήρου στον browser (client-side) όσον αφορά την επίλυση του μαθηματικού μοντέλου, ενώ επικοινωνεί με το PocketBase για την πιστοποίηση και την αποθήκευση δεδομένων.
+### Ρύθμιση PocketBase
 
-```mermaid
-graph LR
-    subgraph Client [Browser]
-        UI[User Interface ]
-        Logic[App Logic]
-        Solver[GLPK.js / Yalps]
-    end
-    subgraph Server [Cloud / Local]
-        PB[PocketBase - Auth & DB]
-    end
-    UI --> Logic
-    Logic --> Solver
-    Logic <-->|HTTPS| PB
+Από προεπιλογή η εφαρμογή συνδέεται στο `https://rationvetauth.pockethost.io/` (βλ. `src/lib/pocketbase.svelte.ts`). Για δικό σας PocketBase instance, ορίστε στο `.env`:
+
+```env
+PUBLIC_POCKETBASE_URL=https://your-pocketbase-instance.example
 ```
 
-## ⚙️ Εγκατάσταση και Εκτέλεση
+## Scripts
 
-Για να τρέξετε την εφαρμογή τοπικά στον υπολογιστή σας:
-
-1.  **Κλωνοποίηση του αποθετηρίου**:
-    ```bash
-    git clone <repository-url>
-    cd r
-    ```
-
-2.  **Εγκατάσταση εξαρτήσεων**:
-    Βεβαιωθείτε ότι έχετε εγκατεστημένο το Node.js.
-    ```bash
-    npm install
-    # ή
-    pnpm install
-    ```
-
-3.  **Ρύθμιση Περιβάλλοντος**:
-    Η εφαρμογή είναι ρυθμισμένη να συνδέεται σε ένα demo PocketBase instance (`https://rationvetauth.pockethost.io/`). Αν θέλετε να χρησιμοποιήσετε δικό σας backend, ενημερώστε το αρχείο `src/lib/pocketbase.ts` ή δημιουργήστε ένα αρχείο `.env`.
-
-4.  **Εκκίνηση Development Server**:
-    ```bash
-    npm run dev
-    ```
-
-5.  **Άνοιγμα στον Browser**:
-    Επισκεφθείτε τη διεύθυνση `http://localhost:5173`.
-
-## 🤝 Συνεισφορά
-
-Οι συνεισφορές είναι ευπρόσδεκτες! Αν βρείτε κάποιο σφάλμα ή έχετε ιδέες για βελτίωση, παρακαλώ ανοίξτε ένα issue ή ένα pull request.
+```bash
+npm run dev               # dev server
+npm run build             # production build
+npm run check             # svelte-check
+npm run test:unit         # Vitest unit tests
+npm run test:integration  # Playwright E2E tests
+npm run study             # εκτέλεση study script (scripts/run-recoverable-study.ts)
+```
