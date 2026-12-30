@@ -571,7 +571,8 @@ def main() -> int:
                         raise AssertionError(f"{mch_cid}: composition differs on unique optimum")
             checked += 1
 
-    main_pair_rows, _ = table(wb["Cases"], "pair_id", required=False)
+    # Workbooks from before v3 have no pair table.
+    main_pair_rows, _ = table(wb["Cases"], "pair_id", required=bool(model["energy_floors"]))
     main_pairs_checked = verify_pair_summary(main_pair_rows, pairs, shocks, None) if main_pair_rows else 0
 
     print(f"independent scipy checks (built from {inputs_path.name}): {checked}/21 cases, {main_pairs_checked}/6 main pairs passed")
