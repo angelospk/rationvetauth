@@ -1988,185 +1988,6 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			}
 		}
 
-		for (const mult of inputs.sensitivity.priceShockMultipliers ?? []) {
-			const pct = Math.round((mult - 1) * 100);
-			const shockId = `PRICE_SHOCK_${pct}PCT`;
-			const altFeeds = feeds.map((feed, i) =>
-				i === targetIndex ? { ...feed, price: (feed.price as number) * mult } : feed
-			);
-			const altCtx: ScenarioContext = {
-				shock: {
-					id: shockId,
-					type: 'price',
-					feed: targetTitle,
-					multiplier: mult,
-					status: 'provisional',
-					source_id: 'S16'
-				},
-				feeds: altFeeds,
-				bounds: baseBounds,
-				priceBasis: `${targetSlug}_plus_${pct}pct`,
-				targetMaxPct: baseTargetMaxPct,
-				description: `${targetLabel} price +${pct}% sensitivity.`
-			};
-			for (const startId of START_IDS) {
-				const start = startById.get(startId)!;
-				if (start.result.status !== 'optimal' || start.footPerKg === null || start.amounts === null)
-					continue;
-				const minCostRes = await solveRation(glpk, {
-					feeds: altFeeds,
-					requirements,
-					feedBounds: baseBounds,
-					totalWeight: W,
-					objective: 'cost',
-					footprintCap: start.footPerKg
-				});
-				const minCostRow = makeSensitivityRow({
-					id: `SENS_PRICE_${pct}PCT__START_${startId}__MIN_COST`,
-					type: 'price_shock_magnitude',
-					startId,
-					shock: shockId,
-					response: 'MIN_COST',
-					parameterName: `${targetSlug} price multiplier`,
-					parameterValue: mult,
-					parameterUnit: 'x base price',
-					result: minCostRes,
-					ctx: altCtx,
-					start,
-					capPerKg: start.footPerKg,
-					costCapBatch: null,
-					refCostPerT: null
-				});
-				sensitivity.push(minCostRow);
-				let mcRes: SolveResult | MinimumChangeResult;
-				let costCapBatch: number | null = null;
-				if (minCostRes.status === 'optimal') {
-					costCapBatch = minCostRes.cost * (1 + tolerancePct / 100);
-					mcRes = await solveMinimumChange(glpk, {
-						feeds: altFeeds,
-						requirements,
-						feedBounds: baseBounds,
-						totalWeight: W,
-						footprintCap: start.footPerKg,
-						referenceAmounts: start.amounts,
-						costCap: costCapBatch
-					});
-				} else {
-					mcRes = {
-						status: minCostRes.status,
-						reasons: minCostRes.reasons
-					};
-				}
-				sensitivity.push(
-					makeSensitivityRow({
-						id: `SENS_PRICE_${pct}PCT__START_${startId}__MIN_CHANGE`,
-						type: 'price_shock_magnitude',
-						startId,
-						shock: shockId,
-						response: 'MIN_CHANGE',
-						parameterName: `${targetSlug} price multiplier`,
-						parameterValue: mult,
-						parameterUnit: 'x base price',
-						result: mcRes,
-						ctx: altCtx,
-						start,
-						capPerKg: start.footPerKg,
-						costCapBatch,
-						refCostPerT: minCostRow.costEurPerT
-					})
-				);
-			}
-		}
-
-		for (const capPct of inputs.sensitivity.availabilityCapsPct ?? []) {
-			const shockId = `AVAILABILITY_CAP_${capPct}PCT`;
-			const altBounds = baseBounds.map((b) =>
-				b.Title === targetTitle ? { ...b, high: capPct } : b
-			);
-			const altCtx: ScenarioContext = {
-				shock: {
-					id: shockId,
-					type: 'availability',
-					feed: targetTitle,
-					factor: capPct / baseTargetMaxPct,
-					status: 'provisional',
-					source_id: 'S16'
-				},
-				feeds,
-				bounds: altBounds,
-				priceBasis: 'base',
-				targetMaxPct: capPct,
-				description: `${targetLabel} availability cap ${capPct}% sensitivity.`
-			};
-			for (const startId of START_IDS) {
-				const start = startById.get(startId)!;
-				if (start.result.status !== 'optimal' || start.footPerKg === null || start.amounts === null)
-					continue;
-				const minCostRes = await solveRation(glpk, {
-					feeds,
-					requirements,
-					feedBounds: altBounds,
-					totalWeight: W,
-					objective: 'cost',
-					footprintCap: start.footPerKg
-				});
-				const minCostRow = makeSensitivityRow({
-					id: `SENS_AVAIL_${capPct}PCT__START_${startId}__MIN_COST`,
-					type: 'availability_cap',
-					startId,
-					shock: shockId,
-					response: 'MIN_COST',
-					parameterName: `${targetSlug} availability cap`,
-					parameterValue: capPct,
-					parameterUnit: '% of mix',
-					result: minCostRes,
-					ctx: altCtx,
-					start,
-					capPerKg: start.footPerKg,
-					costCapBatch: null,
-					refCostPerT: null
-				});
-				sensitivity.push(minCostRow);
-				let mcRes: SolveResult | MinimumChangeResult;
-				let costCapBatch: number | null = null;
-				if (minCostRes.status === 'optimal') {
-					costCapBatch = minCostRes.cost * (1 + tolerancePct / 100);
-					mcRes = await solveMinimumChange(glpk, {
-						feeds,
-						requirements,
-						feedBounds: altBounds,
-						totalWeight: W,
-						footprintCap: start.footPerKg,
-						referenceAmounts: start.amounts,
-						costCap: costCapBatch
-					});
-				} else {
-					mcRes = {
-						status: minCostRes.status,
-						reasons: minCostRes.reasons
-					};
-				}
-				sensitivity.push(
-					makeSensitivityRow({
-						id: `SENS_AVAIL_${capPct}PCT__START_${startId}__MIN_CHANGE`,
-						type: 'availability_cap',
-						startId,
-						shock: shockId,
-						response: 'MIN_CHANGE',
-						parameterName: `${targetSlug} availability cap`,
-						parameterValue: capPct,
-						parameterUnit: '% of mix',
-						result: mcRes,
-						ctx: altCtx,
-						start,
-						capPerKg: start.footPerKg,
-						costCapBatch,
-						refCostPerT: minCostRow.costEurPerT
-					})
-				);
-			}
-		}
-
 		const soyIndex = indexByTitle.get('Σόγιας - 44');
 		if (soyIndex !== undefined) {
 			const soyProxyFeeds = feeds.map((feed, index) =>
@@ -2261,6 +2082,142 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			}
 		}
 	}
+	const pushAltScenarioSensitivity = async (spec: {
+		idPrefix: string;
+		type: 'price_shock_magnitude' | 'availability_cap';
+		shockId: string;
+		parameterName: string;
+		parameterValue: number;
+		parameterUnit: string;
+		ctx: ScenarioContext;
+	}): Promise<void> => {
+		for (const startId of START_IDS) {
+			const start = startById.get(startId)!;
+			if (start.result.status !== 'optimal' || start.footPerKg === null || start.amounts === null)
+				continue;
+			const minCostRes = await solveRation(glpk, {
+				feeds: spec.ctx.feeds,
+				requirements,
+				feedBounds: spec.ctx.bounds,
+				totalWeight: W,
+				objective: 'cost',
+				footprintCap: start.footPerKg
+			});
+			const minCostRow = makeSensitivityRow({
+				id: `${spec.idPrefix}__START_${startId}__MIN_COST`,
+				type: spec.type,
+				startId,
+				shock: spec.shockId,
+				response: 'MIN_COST',
+				parameterName: spec.parameterName,
+				parameterValue: spec.parameterValue,
+				parameterUnit: spec.parameterUnit,
+				result: minCostRes,
+				ctx: spec.ctx,
+				start,
+				capPerKg: start.footPerKg,
+				costCapBatch: null,
+				refCostPerT: null
+			});
+			sensitivity.push(minCostRow);
+			let mcRes: SolveResult | MinimumChangeResult;
+			let costCapBatch: number | null = null;
+			if (minCostRes.status === 'optimal') {
+				costCapBatch = minCostRes.cost * (1 + tolerancePct / 100);
+				mcRes = await solveMinimumChange(glpk, {
+					feeds: spec.ctx.feeds,
+					requirements,
+					feedBounds: spec.ctx.bounds,
+					totalWeight: W,
+					footprintCap: start.footPerKg,
+					referenceAmounts: start.amounts,
+					costCap: costCapBatch
+				});
+			} else {
+				mcRes = { status: minCostRes.status, reasons: minCostRes.reasons };
+			}
+			sensitivity.push(
+				makeSensitivityRow({
+					id: `${spec.idPrefix}__START_${startId}__MIN_CHANGE`,
+					type: spec.type,
+					startId,
+					shock: spec.shockId,
+					response: 'MIN_CHANGE',
+					parameterName: spec.parameterName,
+					parameterValue: spec.parameterValue,
+					parameterUnit: spec.parameterUnit,
+					result: mcRes,
+					ctx: spec.ctx,
+					start,
+					capPerKg: start.footPerKg,
+					costCapBatch,
+					refCostPerT: minCostRow.costEurPerT
+				})
+			);
+		}
+	};
+
+	for (const mult of inputs.sensitivity.priceShockMultipliers ?? []) {
+		const pct = Math.round((mult - 1) * 100);
+		const shockId = `PRICE_SHOCK_${pct}PCT`;
+		const altFeeds = feeds.map((feed, i) =>
+			i === targetIndex ? { ...feed, price: (feed.price as number) * mult } : feed
+		);
+		await pushAltScenarioSensitivity({
+			idPrefix: `SENS_PRICE_${pct}PCT`,
+			type: 'price_shock_magnitude',
+			shockId,
+			parameterName: `${targetSlug} price multiplier`,
+			parameterValue: mult,
+			parameterUnit: 'x base price',
+			ctx: {
+				shock: {
+					id: shockId,
+					type: 'price',
+					feed: targetTitle,
+					multiplier: mult,
+					status: 'provisional',
+					source_id: 'S16'
+				},
+				feeds: altFeeds,
+				bounds: baseBounds,
+				priceBasis: `${targetSlug}_plus_${pct}pct`,
+				targetMaxPct: baseTargetMaxPct,
+				description: `${targetLabel} price +${pct}% sensitivity.`
+			}
+		});
+	}
+
+	for (const capPct of inputs.sensitivity.availabilityCapsPct ?? []) {
+		const shockId = `AVAILABILITY_CAP_${capPct}PCT`;
+		const altBounds = baseBounds.map((b) =>
+			b.Title === targetTitle ? { ...b, high: capPct } : b
+		);
+		await pushAltScenarioSensitivity({
+			idPrefix: `SENS_AVAIL_${capPct}PCT`,
+			type: 'availability_cap',
+			shockId,
+			parameterName: `${targetSlug} availability cap`,
+			parameterValue: capPct,
+			parameterUnit: '% of mix',
+			ctx: {
+				shock: {
+					id: shockId,
+					type: 'availability',
+					feed: targetTitle,
+					factor: capPct / baseTargetMaxPct,
+					status: 'provisional',
+					source_id: 'S16'
+				},
+				feeds,
+				bounds: altBounds,
+				priceBasis: 'base',
+				targetMaxPct: capPct,
+				description: `${targetLabel} availability cap ${capPct}% sensitivity.`
+			}
+		});
+	}
+
 	if (sensitivity.length < 36)
 		throw new Error(`Expected at least 36 sensitivity rows, got ${sensitivity.length}`);
 
