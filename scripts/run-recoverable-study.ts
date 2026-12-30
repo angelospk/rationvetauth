@@ -24,13 +24,13 @@ import type {
 } from '../src/lib/ration/recoverableStudy.ts';
 
 const BANNER =
-	'PROVISIONAL — NOT FOR PUBLICATION — recoverable ration study, snapshot 2026-10, provisional inputs';
+	'PROVISIONAL — NOT FOR PUBLICATION — recoverable ration study v2, snapshot 2026-10, provisional inputs';
 const DEFAULT_INPUTS = fileURLToPath(
-	new URL('../data/recoverable-study/2026-10-provisional/inputs.json', import.meta.url)
+	new URL('../data/recoverable-study/2026-10-v2/inputs.json', import.meta.url)
 );
 const DEFAULT_OUT = fileURLToPath(
 	new URL(
-		'../data/recoverable-study/2026-10-provisional/recoverable-study-21-cases-PROVISIONAL.xlsx',
+		'../data/recoverable-study/2026-10-v2/recoverable-study-21-cases-PROVISIONAL.xlsx',
 		import.meta.url
 	)
 );
@@ -126,12 +126,7 @@ function buildInputsSheet(loaded: LoadedStudyInputs): unknown[][] {
 		'Limit high %',
 		'Limit status',
 		'Limit source',
-		'CrudeProtein g/kg',
-		'DEswine kcal/kg',
-		'Lysine g/kg',
-		'Calcium g/kg',
-		'Phosphorus g/kg',
-		'Sodium g/kg',
+		...requirementsMeta.map((req) => `${req.Title} ${req.unit}`),
 		'Nutrient status',
 		'Nutrient source',
 		'Price note',
@@ -156,12 +151,7 @@ function buildInputsSheet(loaded: LoadedStudyInputs): unknown[][] {
 			meta.limitHigh,
 			meta.limitStatus,
 			meta.limitSource,
-			feed.CrudeProtein,
-			feed.DEswine,
-			feed.Lysine,
-			feed.Calcium,
-			feed.Phosphorus,
-			feed.Sodium,
+			...requirementsMeta.map((req) => feed[req.Title]),
 			meta.nutrientStatus,
 			meta.nutrientSource,
 			meta.priceNote,
@@ -300,7 +290,7 @@ function buildScenariosSheet(results: StudyResults): unknown[][] {
 	return rows;
 }
 
-function buildCasesSheet(cases: CaseResult[]): unknown[][] {
+function buildCasesSheet(cases: CaseResult[], requirementTitles: string[]): unknown[][] {
 	const headers = [
 		'case_id',
 		'start_ration',
@@ -326,12 +316,7 @@ function buildCasesSheet(cases: CaseResult[]): unknown[][] {
 		'soy_share_pct',
 		'soy_max_pct',
 		'soy_within_limit',
-		'DE_kcal_per_kg',
-		'crude_protein_g_per_kg',
-		'lysine_g_per_kg',
-		'calcium_g_per_kg',
-		'phosphorus_g_per_kg',
-		'sodium_g_per_kg',
+		...requirementTitles.map((title) => `${title}_achieved`),
 		'nutrients_ok',
 		'absolute_change_kg_per_t',
 		'moved_kg_per_t',
@@ -367,12 +352,7 @@ function buildCasesSheet(cases: CaseResult[]): unknown[][] {
 			row.soySharePct,
 			row.soyMaxPct,
 			row.soyWithinLimit,
-			row.nutrients.DEswine,
-			row.nutrients.CrudeProtein,
-			row.nutrients.Lysine,
-			row.nutrients.Calcium,
-			row.nutrients.Phosphorus,
-			row.nutrients.Sodium,
+			...requirementTitles.map((title) => row.nutrients[title]),
 			row.nutrientsOk,
 			row.absoluteChangeKgPerT,
 			row.movedKgPerT,
@@ -502,7 +482,7 @@ async function main(): Promise<void> {
 	const wb = XLSX.utils.book_new();
 	addSheet(wb, 'Inputs', buildInputsSheet(loaded), [34, 34, 18, 16, 16, 18, 18, 18, 30, 12, 12, 14, 16, 16, 16, 16, 14, 14, 14, 14, 14, 14, 40, 40, 40, 40]);
 	addSheet(wb, 'Scenarios', buildScenariosSheet(results), [46, 24, 26, 36, 80]);
-	addSheet(wb, 'Cases', buildCasesSheet(results.cases), [40, 14, 18, 12, 70, 12, 10, 40, 12, 14, 14, 16, 16, 14, 16, 16, 16, 18, 12, 12, 14, 12, 12, 14, 14, 16, 14, 14, 14, 14, 14, 14, 14, 14, 40, 14, 60]);
+	addSheet(wb, 'Cases', buildCasesSheet(results.cases, results.requirementsMeta.map((req) => req.Title)), [40, 14, 18, 12, 70, 12, 10, 40, 12, 14, 14, 16, 16, 14, 16, 16, 16, 18, 12, 12, 14, 12, 12, 14, 14, 16, 14, 14, 14, 14, 14, 14, 14, 14, 40, 14, 60]);
 	addSheet(
 		wb,
 		'Compositions',

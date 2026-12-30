@@ -22,9 +22,9 @@ except ImportError as exc:  # pragma: no cover
 
 DEFAULT_XLSX = (
     Path(__file__).resolve().parent.parent
-    / "data/recoverable-study/2026-10-provisional/recoverable-study-21-cases-PROVISIONAL.xlsx"
+    / "data/recoverable-study/2026-10-v2/recoverable-study-21-cases-PROVISIONAL.xlsx"
 )
-REQ_COLUMN = {
+LEGACY_REQ_COLUMN = {
     "DEswine": "DE_kcal_per_kg",
     "CrudeProtein": "crude_protein_g_per_kg",
     "Lysine": "lysine_g_per_kg",
@@ -122,8 +122,8 @@ def main() -> int:
         status = norm(row["Status"])
         if status not in {"sourced", "provisional", "unverified"}:
             raise AssertionError(f"requirement {title}: invalid status {status!r}")
-        if norm(row["Type"]) != ">":
-            raise AssertionError(f"requirement {title}: expected minimum constraint")
+        if norm(row["Type"]) not in {">", "any"}:
+            raise AssertionError(f"requirement {title}: unsupported constraint type {row['Type']!r}")
         requirements[title] = {
             "type": norm(row["Type"]),
             "value": effective,
@@ -240,7 +240,7 @@ def main() -> int:
     ) / 2
 
     # ---- Cases sheet ------------------------------------------------------
-    case_rows, _ = read_table(wb["Cases"], "case_id")
+    case_rows, case_headers = read_table(wb["Cases"], "case_id")
     if len(case_rows) != 21:
         raise AssertionError(f"Cases must have exactly 21 rows, got {len(case_rows)}")
     cases = {norm(r["case_id"]): r for r in case_rows}
@@ -343,9 +343,23 @@ def main() -> int:
                 for i, t in enumerate(feed_order)
             ) / batch_kg
             achieved[req_title] = value
-            ok = value >= req["value"] - EPS * max(1, abs(req["value"]))
+            ok = (
+                True
+                if req["type"] == "any"
+                else value >= req["value"] - EPS * max(1, abs(req["value"]))
+            )
             nutrients_ok = nutrients_ok and ok
-            col = REQ_COLUMN[req_title]
+            col = next(
+                (
+                    header
+                    for header in case_headers
+                    if header == f"{req_title}_achieved"
+                    or header.startswith(f"{req_title}_")
+                ),
+                LEGACY_REQ_COLUMN.get(req_title),
+            )
+            if col is None:
+                raise AssertionError(f"Cases has no achieved column for {req_title}")
             if not close(num(case[col], f"{cid} {col}"), value):
                 raise AssertionError(
                     f"{cid}: achieved {req_title} {case[col]} != recomputed {value}"
@@ -357,7 +371,8 @@ def main() -> int:
                 raise AssertionError(f"{cid}: Checks target mismatch for {req_title}")
             if not close(num(chk["achieved"], f"{cid} {req_title} achieved"), value):
                 raise AssertionError(f"{cid}: Checks achieved mismatch for {req_title}")
-            if chk["ok"] is not ok:
+            expected_check_ok = None if req["type"] == "any" else ok
+            if chk["ok"] is not expected_check_ok:
                 raise AssertionError(f"{cid}: Checks ok mismatch for {req_title}")
         if case["nutrients_ok"] is not nutrients_ok:
             raise AssertionError(f"{cid}: Cases nutrients_ok mismatch")
@@ -512,8 +527,8 @@ def main() -> int:
 
     # ---- Sensitivity ids stay outside the 21 ------------------------------
     sens_rows, _ = read_table(wb["Sensitivity"], "sensitivity_id")
-    if len(sens_rows) != 36:
-        raise AssertionError(f"Sensitivity must have 36 extra rows, got {len(sens_rows)}")
+    if len(sens_rows) < 36:
+        raise AssertionError(f"Sensitivity must have at least 36 extra rows, got {len(sens_rows)}")
     sens_ids = [norm(r["sensitivity_id"]) for r in sens_rows]
     if any(not sid.startswith("SENS_") for sid in sens_ids):
         raise AssertionError("Sensitivity ids must start with SENS_")
@@ -531,8 +546,9 @@ def main() -> int:
         start = norm(row["start_ration"])
         cost = num(row["cost_eur_per_t"], f"sens {row['sensitivity_id']} cost")
         fp = num(row["footprint_kg_co2e_per_t"], f"sens {row['sensitivity_id']} fp")
-        cap = num(row["footprint_cap_kg_co2e_per_t"], f"sens {row['sensitivity_id']} cap")
-        if fp > cap + EPS * max(1, abs(cap)):
+        cap_value = row["footprint_cap_kg_co2e_per_t"]
+        cap = None if cap_value in (None, "") else num(cap_value, f"sens {row['sensitivity_id']} cap")
+        if cap is not None and fp > cap + EPS * max(1, abs(cap)):
             raise AssertionError(f"sensitivity {row['sensitivity_id']}: footprint > cap")
         if norm(row["type"]) == "footprint_cap_plus_5pct":
             if not close(cap, start_footprints[start] * fp_multiplier):
