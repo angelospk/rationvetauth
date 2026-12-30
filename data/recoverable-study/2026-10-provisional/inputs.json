@@ -1,0 +1,532 @@
+{
+  "study": "recoverable-ration-study",
+  "snapshot": "2026-10",
+  "snapshot_file": "../2026-10/study-inputs.json",
+  "provisional": true,
+  "notice": "PROVISIONAL — not for publication. Requirements, inclusion limits and mineral prices need veterinary/nutritionist confirmation and supplier quotes.",
+  "batchKg": 1000,
+  "animal": {
+    "class": "Growing-finishing pigs (finishing)",
+    "weightRangeKg": "75-100",
+    "source_id": "S1",
+    "source": "Merck Veterinary Manual table adapted from Nutrient Requirements of Swine (NRC 2012), 11th revised edition",
+    "table": "Dietary Nutrient Requirements of Growing Pigs Allowed Ad Lib Feed (90% dry matter)",
+    "url": "https://www.merckvetmanual.com/multimedia/table/dietary-nutrient-requirements-of-growing-pigs-allowed-ad-lib-feed-90-dry-matter",
+    "accessed": "2026-12-30",
+    "dryMatterBasis": {
+      "basisPercent": 90,
+      "mixDryMatterGPerKg": 870,
+      "status": "provisional",
+      "note": "Merck/NRC table is on a 90% dry-matter basis; feeds are as-fed (860-915 g/kg DM, minerals 990). The whole requirement vector is converted by 870/900 so requirements and feed nutrients are compared like for like on an as-fed basis. Using one fixed 870 g/kg mix DM is a provisional approximation, not a measured mix DM."
+    }
+  },
+  "requirements": [
+    {
+      "Title": "DEswine",
+      "display": "DE (swine)",
+      "type": ">",
+      "rawValue": 3402,
+      "rawUnit": "kcal/kg at 90% DM",
+      "unit": "kcal/kg as-fed",
+      "status": "provisional",
+      "source_id": "S1; S11",
+      "note": "Table: DE content of diet 3,402 kcal/kg for 75-100 kg pigs; footnote c says DE and ME are calculated from NE for corn-soybean meal diets. Treated as a minimum energy-density constraint for now; interpretation as a strict requirement and the 870/900 conversion are provisional. First item for the vet."
+    },
+    {
+      "Title": "CrudeProtein",
+      "display": "Crude protein",
+      "type": ">",
+      "rawValue": 152,
+      "rawUnit": "g/kg at 90% DM",
+      "unit": "g/kg as-fed",
+      "status": "provisional",
+      "source_id": "S1; S11",
+      "note": "Table: approximate crude protein 15.2% for 75-100 kg pigs (calculated for corn-soybean meal based diets). Conversion 870/900 provisional."
+    },
+    {
+      "Title": "Lysine",
+      "display": "Lysine, total",
+      "type": ">",
+      "rawValue": 8.4,
+      "rawUnit": "g/kg at 90% DM",
+      "unit": "g/kg as-fed",
+      "status": "provisional",
+      "source_id": "S1; S11",
+      "note": "Table: total lysine 0.84% for 75-100 kg pigs (total, not SID; feed Lysine is total). Conversion 870/900 provisional."
+    },
+    {
+      "Title": "Calcium",
+      "display": "Calcium, total",
+      "type": ">",
+      "rawValue": 5.2,
+      "rawUnit": "g/kg at 90% DM",
+      "unit": "g/kg as-fed",
+      "status": "provisional",
+      "source_id": "S1; S11",
+      "note": "Table: calcium 0.52% for 75-100 kg pigs. Conversion 870/900 provisional."
+    },
+    {
+      "Title": "Phosphorus",
+      "display": "Phosphorus, total",
+      "type": ">",
+      "rawValue": 4.7,
+      "rawUnit": "g/kg at 90% DM",
+      "unit": "g/kg as-fed",
+      "status": "provisional",
+      "source_id": "S1; S11",
+      "note": "Table: total phosphorus 0.47% for 75-100 kg pigs (total, not STTD; feed Phosphorus is total). Conversion 870/900 provisional."
+    },
+    {
+      "Title": "Sodium",
+      "display": "Sodium",
+      "type": ">",
+      "rawValue": 1.0,
+      "rawUnit": "g/kg at 90% DM",
+      "unit": "g/kg as-fed",
+      "status": "provisional",
+      "source_id": "S1; S11",
+      "note": "Table: sodium 0.10% for 75-100 kg pigs. Conversion 870/900 provisional."
+    }
+  ],
+  "excludedFeeds": [
+    {
+      "Title": "Ηλίανθου",
+      "status": "excluded: DE missing",
+      "source_id": "S9_SUN; S2",
+      "reason": "Frozen snapshot has DEswine = null (raw publicFeeds record has 0, snapshot correctly stores it as missing). Missing nutrients are never treated as zero. Feedipedia DE growing pig values vary by meal type (10.3 MJ/kg DM general, 10.1 non-dehulled, 11.6 dehulled/partially dehulled) and do not match this snapshot product cleanly (CP 291 g/kg as-fed, DM 915 g/kg -> 31.8% CP DM, CF 24.6% DM). Excluded rather than mixing sources or inventing a value. This removes a possible soybean-meal substitute under the availability shock."
+    }
+  ],
+  "minerals": [
+    {
+      "Title": "Ανθρακικό ασβέστιο",
+      "displayName": "Calcium carbonate (limestone)",
+      "role": "mineral supplement",
+      "price": {
+        "value": 0.3,
+        "unit": "EUR/kg",
+        "status": "unverified",
+        "source_id": "S8",
+        "note": "User-reported Europages listing 0.26-0.30 EUR/kg bulk; the specific listing could not be reopened on 2026-12-30 (Europages search returned no accessible listing). Value kept at 0.30 EUR/kg and marked unverified. Pack size and trade stage differ from EC bulk market prices."
+      },
+      "footprint": {
+        "value": 0.042,
+        "unit": "kg CO2-eq/kg as-fed",
+        "status": "sourced",
+        "source_id": "S5",
+        "ref": "Calcium carbonate, EU, > 63 µm",
+        "proxy": false
+      },
+      "nutrients": {
+        "CrudeProtein": 0,
+        "DEswine": 0,
+        "Lysine": 0,
+        "Calcium": 370,
+        "Phosphorus": 0,
+        "Sodium": 0,
+        "DryMatter": 990
+      },
+      "nutrients_status": "sourced",
+      "nutrients_source_id": "S4",
+      "nutrients_note": "publicFeeds snapshot record ppu1f61va6qa94m: Calcium 370 g/kg, DryMatter 990 g/kg; all other required nutrients explicitly 0 g/kg in the record (not missing values)."
+    },
+    {
+      "Title": "Φωσφορικό ασβέστιο 22",
+      "displayName": "Monocalcium phosphate (MCP)",
+      "role": "mineral supplement",
+      "price": {
+        "value": 1.28,
+        "unit": "EUR/kg",
+        "status": "sourced",
+        "source_id": "S6",
+        "note": "FDCM public page accessed 2026-12-30: Monocalcium Phosphate (Feed) EUR 1.28/kg minimum order 25 kg; volume tiers 1.25 (>=1000 kg), 1.23 (>=3000 kg), 1.20 (>=4000 kg). Supplied in 25 kg bags; EU delivery by separate arrangement/quote; VAT status not stated on page. 25 kg tier used (batch needs ~4 kg); trade stage and pack size differ from EC bulk market prices."
+      },
+      "footprint": {
+        "value": 1.258,
+        "unit": "kg CO2-eq/kg as-fed",
+        "status": "sourced",
+        "source_id": "S5",
+        "ref": "Monocalcium phosphate, FR",
+        "proxy": true,
+        "note": "Proxy row in src/lib/ration/footprint.ts (marked proxy: true there)."
+      },
+      "nutrients": {
+        "CrudeProtein": 0,
+        "DEswine": 0,
+        "Lysine": 0,
+        "Calcium": 180,
+        "Phosphorus": 220,
+        "Sodium": 0,
+        "DryMatter": 990
+      },
+      "nutrients_status": "sourced",
+      "nutrients_source_id": "S4",
+      "nutrients_note": "publicFeeds snapshot record fwnjcrx61olm2op (Φωσφορικό ασβέστιο 22): Calcium 180 g/kg, Phosphorus 220 g/kg, DryMatter 990 g/kg; other required nutrients explicitly 0 g/kg in the record. FDCM spec lists P >21.8% and Ca >15.1% for this feed-grade MCP."
+    },
+    {
+      "Title": "Αλάτι",
+      "displayName": "Feed salt",
+      "role": "mineral supplement",
+      "price": {
+        "value": 0.239004082,
+        "unit": "EUR/kg",
+        "status": "sourced",
+        "source_id": "S7",
+        "note": "Eurosalt page accessed 2026-12-30: 25kg GMP+ Feedsalt K01 (49x25kg) EUR 292.78 ex VAT per 1,225 kg pallet -> 292.78/1225 = 0.239004082 EUR/kg; order price EUR 5.98 per 25 kg bag -> 0.2392 EUR/kg. Bags of 25 kg, pallet 49 bags; Dutch web shop ex VAT. Pack size and trade stage differ from EC bulk market prices."
+      },
+      "footprint": {
+        "value": 0.121,
+        "unit": "kg CO2-eq/kg as-fed",
+        "status": "sourced",
+        "source_id": "S5",
+        "ref": "Sodium chloride, FR, ex factory",
+        "proxy": false
+      },
+      "nutrients": {
+        "CrudeProtein": 0,
+        "DEswine": 0,
+        "Lysine": 0,
+        "Calcium": 0,
+        "Phosphorus": 0,
+        "Sodium": 400,
+        "DryMatter": 990
+      },
+      "nutrients_status": "sourced",
+      "nutrients_source_id": "S4",
+      "nutrients_note": "publicFeeds snapshot record k15uddr6jq9edpg (Αλάτι): Sodium 400 g/kg, DryMatter 990 g/kg; other required nutrients explicitly 0 g/kg in the record."
+    }
+  ],
+  "baseFeedInfo": [
+    {
+      "Title": "Καλαμπόκι",
+      "priceStatus": "sourced",
+      "priceSourceId": "S2",
+      "priceNote": "Frozen 2026-10 snapshot: EC Agri-food Data Portal, Ioannina, Price at farm gate, average of 3 weekly October records.",
+      "footprintStatus": "sourced",
+      "footprintSourceId": "S5",
+      "footprintProxy": false,
+      "footprintNote": "Invoice/snapshot row: Maize, FR, ex storage agency.",
+      "nutrientStatus": "sourced",
+      "nutrientSourceId": "S2",
+      "nutrientNote": "Frozen snapshot publicFeeds record (Greek feed table); values per kg as-fed."
+    },
+    {
+      "Title": "Κριθάρι",
+      "priceStatus": "sourced",
+      "priceSourceId": "S2",
+      "priceNote": "Frozen 2026-10 snapshot: EC Agri-food Data Portal, Ioannina, Price at farm gate, average of 3 weekly October records.",
+      "footprintStatus": "sourced",
+      "footprintSourceId": "S5",
+      "footprintProxy": false,
+      "footprintNote": "Snapshot row: Barley, FR, ex storage agency.",
+      "nutrientStatus": "sourced",
+      "nutrientSourceId": "S2",
+      "nutrientNote": "Frozen snapshot publicFeeds record (Greek feed table); values per kg as-fed."
+    },
+    {
+      "Title": "Σιτάρι (μαλακό)",
+      "priceStatus": "sourced",
+      "priceSourceId": "S2",
+      "priceNote": "Frozen 2026-10 snapshot: EC Agri-food Data Portal, Ioannina, Price at farm gate, average of 3 weekly October records.",
+      "footprintStatus": "sourced",
+      "footprintSourceId": "S5",
+      "footprintProxy": false,
+      "footprintNote": "Snapshot row: Wheat, soft, FR, ex storage agency.",
+      "nutrientStatus": "sourced",
+      "nutrientSourceId": "S2",
+      "nutrientNote": "Frozen snapshot publicFeeds record (Greek feed table); values per kg as-fed."
+    },
+    {
+      "Title": "Σόγιας - 44",
+      "priceStatus": "sourced",
+      "priceSourceId": "S2",
+      "priceNote": "Frozen 2026-10 snapshot: EC Agri-food Data Portal, Bologna, DELFIRST (Italy proxy; no Greek series), 40-50% protein, average of 3 weekly October records.",
+      "footprintStatus": "sourced",
+      "footprintSourceId": "S5",
+      "footprintProxy": true,
+      "footprintNote": "Proxy: Feed Tables row Soybean meal 48, BR, average deforestation, ex port used for the 44% meal (snapshot and footprint.ts mark it proxy).",
+      "nutrientStatus": "sourced",
+      "nutrientSourceId": "S2",
+      "nutrientNote": "Frozen snapshot publicFeeds record (Greek feed table); values per kg as-fed."
+    },
+    {
+      "Title": "Μπιζέλι",
+      "priceStatus": "sourced",
+      "priceSourceId": "S2",
+      "priceNote": "Frozen 2026-10 snapshot: EC Agri-food Data Portal, Bologna, DELFIRST (Italy proxy; no Greek series), Feed, monthly October record.",
+      "footprintStatus": "sourced",
+      "footprintSourceId": "S5",
+      "footprintProxy": false,
+      "footprintNote": "Snapshot row: Pea, FR, ex storage agency.",
+      "nutrientStatus": "sourced",
+      "nutrientSourceId": "S2",
+      "nutrientNote": "Frozen snapshot publicFeeds record (Greek feed table); values per kg as-fed."
+    }
+  ],
+  "feedLimits": [
+    {
+      "Title": "Καλαμπόκι",
+      "low": 0,
+      "high": 100,
+      "unit": "% of mix",
+      "status": "sourced",
+      "source_id": "S9_MAIZE; S11",
+      "note": "Feedipedia: maize is the reference energy source for growing and fattening pigs; no upper limit stated. 100% encodes no additional cap; lower bound 0 is the model convention."
+    },
+    {
+      "Title": "Κριθάρι",
+      "low": 0,
+      "high": 100,
+      "unit": "% of mix",
+      "status": "sourced",
+      "source_id": "S9_BARLEY; S11",
+      "note": "Feedipedia: in growing and finishing pigs, barley meal can be used as the only cereal grain without adverse effects (Harrold, 1999). 100% encodes no additional cap."
+    },
+    {
+      "Title": "Σιτάρι (μαλακό)",
+      "low": 0,
+      "high": 50,
+      "unit": "% of mix",
+      "status": "sourced",
+      "source_id": "S9_WHEAT; S12",
+      "note": "Feedipedia: wheat can be included up to 30% for growing pigs and up to 50% for fattening pigs (Ewing, 1997; Blair, 2011). 75-100 kg uses the fattening value; this cap binds and must be confirmed by the vet."
+    },
+    {
+      "Title": "Σόγιας - 44",
+      "low": 0,
+      "high": 30,
+      "unit": "% of mix",
+      "status": "provisional",
+      "source_id": "S10; S9_SOY; S12",
+      "note": "Baseline cap: repo feedGuidance concentrated-protein cap 30% (conservative starting point, NRC/Feed Tables); Feedipedia grower trials 19.1-33.5% soybean meal, no explicit maximum for growing-finishing. Provisional, vet to confirm. Availability shock uses 50% of this baseline cap."
+    },
+    {
+      "Title": "Μπιζέλι",
+      "low": 0,
+      "high": 20,
+      "unit": "% of mix",
+      "status": "unverified",
+      "source_id": "S9_PEAS; S12",
+      "note": "Conservative 20% cap NOT directly sourced for 75-100 kg pigs: Feedipedia says starter diets can include up to 10% raw field peas (up to 20% processed), and growing-finishing ground raw peas can be the only supplemental protein if amino-acid balance is optimal. 20% chosen conservatively and marked unverified; this cap binds and must be confirmed by the vet."
+    },
+    {
+      "Title": "Ανθρακικό ασβέστιο",
+      "low": 0,
+      "high": 5,
+      "unit": "% of mix",
+      "status": "provisional",
+      "source_id": "S10; S12",
+      "note": "Repo feedGuidance mineral/supplement cap 5% (conservative starting point, NRC and Feed Tables). Provisional, vet to confirm."
+    },
+    {
+      "Title": "Φωσφορικό ασβέστιο 22",
+      "low": 0,
+      "high": 5,
+      "unit": "% of mix",
+      "status": "provisional",
+      "source_id": "S10; S12",
+      "note": "Repo feedGuidance mineral/supplement cap 5% (conservative starting point, NRC and Feed Tables). Provisional, vet to confirm."
+    },
+    {
+      "Title": "Αλάτι",
+      "low": 0,
+      "high": 5,
+      "unit": "% of mix",
+      "status": "provisional",
+      "source_id": "S10; S12",
+      "note": "Repo feedGuidance mineral/supplement cap 5% (conservative starting point, NRC and Feed Tables). Provisional, vet to confirm."
+    }
+  ],
+  "shocks": [
+    {
+      "id": "PRICE_SHOCK",
+      "type": "price",
+      "feed": "Σόγιας - 44",
+      "multiplier": 1.2,
+      "status": "sourced",
+      "source_id": "S11",
+      "description": "Soybean meal price +20% (multiplied by 1.20 in all three responses); other prices, availability and inclusion limits unchanged."
+    },
+    {
+      "id": "AVAILABILITY_SHOCK",
+      "type": "availability",
+      "feed": "Σόγιας - 44",
+      "rule": "maximum inclusion of soybean meal = 50% of its baseline maximum inclusion limit",
+      "factor": 0.5,
+      "status": "provisional",
+      "source_id": "S11; S12",
+      "note": "Written rule fixed before looking at re-optimisation results: effective max = 0.5 x baseline 30% = 15% of the mix for all three starting rations. If the cap does not bind for a starting ration, report that; do not tune the cap to get a nicer result. Effective cap inherits the provisional baseline soybean-meal limit."
+    }
+  ],
+  "costTolerancePct": {
+    "value": 1,
+    "unit": "% above min-cost re-optimisation",
+    "status": "sourced",
+    "source_id": "S11",
+    "note": "Minimum-change response may cost at most 1% more than the min-cost re-optimisation of the same starting ration and shock."
+  },
+  "sensitivity": {
+    "footprintCapMultiplier": {
+      "value": 1.05,
+      "unit": "x starting footprint cap",
+      "status": "sourced",
+      "source_id": "S11"
+    },
+    "costTolerancesPct": [0.5, 1, 2, 5],
+    "note": "Extra sensitivity runs only; never counted in the 21 cases."
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "topic": "Pig nutrient requirements",
+      "citation": "Merck Veterinary Manual, Table: Dietary Nutrient Requirements of Growing Pigs Allowed Ad Lib Feed (90% dry matter), adapted with permission from Nutrient Requirements of Swine, 11th revised edition (NRC 2012).",
+      "url": "https://www.merckvetmanual.com/multimedia/table/dietary-nutrient-requirements-of-growing-pigs-allowed-ad-lib-feed-90-dry-matter",
+      "accessed": "2026-12-30",
+      "observed": "Opened table for body-weight columns 5-7 to 100-135 kg. For 75-100 kg observed: DE content of diet 3,402 kcal/kg; ME 3,300 kcal/kg; approximate crude protein 15.2%; total lysine 0.84%; calcium 0.52%; total phosphorus 0.47%; STTD phosphorus 0.24%; sodium 0.10%. Footnotes: DE/ME calculated from NE for corn-soybean meal diets; total amino acid requirements apply to corn-soybean meal diets; total P applies to corn-soy diets. NAP catalog URL listed in frozen manifest could not be opened (403/503), so the open Merck table is the accessible published source.",
+      "status": "sourced"
+    },
+    {
+      "id": "S2",
+      "topic": "Frozen base feed prices, nutrients and footprints",
+      "citation": "data/recoverable-study/2026-10/study-inputs.json (frozen snapshot 2026-10, created 2026-12-29 UTC) and manifest.json.",
+      "url": "https://api.tech.ec.europa.eu/agrifood/api/cereal/prices?memberStateCodes=EL&productCodes=MAI%2CORGFOUR%2CBLTFOUR&beginDate=01/10/2026&endDate=31/10/2026 ; https://api.tech.ec.europa.eu/agrifood/api/oilseeds/prices?memberStateCodes=IT&beginDate=01/10/2026&endDate=31/10/2026 ; https://api.tech.ec.europa.eu/agrifood/api/oilseeds/crops/prices?memberStateCodes=IT&beginDate=01/10/2026&endDate=31/10/2026",
+      "accessed": "2026-12-30 (opened frozen files; source data frozen from October 2026)",
+      "observed": "Base feeds loaded unchanged from frozen snapshot: Καλαμπόκι price 0.248333333 EUR/kg; Κριθάρι 0.233333333; Σιτάρι (μαλακό) 0.223333333 (all Ioannina farm gate, 3 weekly Oct records avg). Σόγιας - 44 0.590666667 (Bologna DELFIRST, 40-50% protein, 3 records); Μπιζέλι 0.2915 (Bologna DELFIRST, Feed, 1 monthly record). Nutrients per kg as-fed from publicFeeds snapshot; footprints from snapshot/ECOALIM. Italian Delivered First prices are proxies for Greek supply for protein feeds; cereals are Greek farm gate; transport/stage differences not adjusted.",
+      "status": "sourced"
+    },
+    {
+      "id": "S3",
+      "topic": "EC price API units and aggregation",
+      "citation": "European Commission Agri-food Data Portal API documentation and OpenAPI schema; snapshot README.md.",
+      "url": "https://agridata.ec.europa.eu/extensions/API_Documentation/GeneralInfo.html ; https://api.tech.ec.europa.eu/agrifood/v3/api-docs",
+      "accessed": "2026-12-30 (snapshot README and docs/feed-price-source-research.md checked 2026-12-27)",
+      "observed": "Cereal endpoint reports unit TONNES and EUR prices; oilseed-crops endpoint has no unit field but API documentation defines crop value as EUR/tonne. Snapshot converts EUR/t to EUR/kg dividing by 1000.",
+      "status": "sourced"
+    },
+    {
+      "id": "S4",
+      "topic": "Mineral nutrient composition",
+      "citation": "data/recoverable-study/2026-10/publicFeeds.json (frozen publicFeeds collection snapshot; Greek feed table provenance cited in src/lib/ration/References.svelte: Φλώρου-Πανέρη, Χρηστάκη, Γιάννενας 2013).",
+      "url": "local frozen file data/recoverable-study/2026-10/publicFeeds.json",
+      "accessed": "2026-12-30",
+      "observed": "Ανθρακικό ασβέστιο record ppu1f61va6qa94m: Calcium 370, DryMatter 990, other required nutrients 0 (g/kg). Φωσφορικό ασβέστιο 22 record fwnjcrx61olm2op: Calcium 180, Phosphorus 220, DryMatter 990, other required 0. Αλάτι record k15uddr6jq9edpg: Sodium 400, DryMatter 990, other required 0. Zeros are explicit record values, not missing data.",
+      "status": "sourced"
+    },
+    {
+      "id": "S5",
+      "topic": "Carbon footprints (Climate change ILCD, kg CO2-eq/kg as-fed)",
+      "citation": "INRAE-CIRAD-AFZ Feed Tables / ECOALIM, Climate change (ILCD), via src/lib/ration/footprint.ts (values checked against source page 2026-12-12) and frozen snapshot footprint_ref.",
+      "url": "https://feedtables.com/content/climate-change-ilcd",
+      "accessed": "2026-12-30 (repo footprint.ts states source page checked 2026-12-12)",
+      "observed": "Base feed footprint rows in frozen snapshot: maize 0.443 (Maize FR ex storage agency); barley 0.374; soft wheat 0.41; soybean meal 1.385 used as proxy for Σόγιας - 44 (Soybean meal 48, BR, average deforestation, ex port); peas 0.189. Mineral rows in footprint.ts: calcium carbonate 0.042 (Calcium carbonate, EU, >63 µm); salt 0.121 (Sodium chloride, FR, ex factory); MCP 1.258 (Monocalcium phosphate, FR, marked proxy true). Without land-use change soybean meal 48 is lower (0.582), a major sensitivity.",
+      "status": "sourced"
+    },
+    {
+      "id": "S6",
+      "topic": "Monocalcium phosphate price",
+      "citation": "FDCM e-commerce product page: Monocalcium Phosphate (Feed), 25 kg bags.",
+      "url": "https://fdcm.eu/products/monocalcium-phosphate-mcp/",
+      "accessed": "2026-12-30",
+      "observed": "Page opened successfully. Observed: 'Monocalcium Phosphate (Feed) EUR 1.28 /kg Minimum order: 25 kg'; tier list min 25kg 1.28 EUR/KG, min 1000kg 1.25 EUR/KG, min 3000kg 1.23 EUR/KG, min 4000kg 1.20 EUR/KG; supplies in 25 kg bags; EU orders shipped to address, individual delivery offers by contact; technical aspects P >21.8%, Ca >15.1%, moisture <3%. Page does not state VAT treatment. Value used: 1.28 EUR/kg (25 kg tier). Trade stage (B2B webshop, Poland/EU, 25 kg bag) differs from EC bulk market prices.",
+      "status": "sourced"
+    },
+    {
+      "id": "S7",
+      "topic": "Feed salt price",
+      "citation": "Eurosalt web shop: 25kg GMP+ Feedsalt K01 (49x25kg), IZZK125V.",
+      "url": "https://www.eurosalt.nl/en/salt-products/feed-salt/25kg-gmp-feedsalt-k01/",
+      "accessed": "2026-12-30",
+      "observed": "Page opened successfully. Observed: '€ 292,78 ex BTW (Prijs per 1.225kg) (Order quantity / Price per bag € 5,98)'; amount in package 49x25kg pallet, 25 kg bags, GMP+ feed salt. Derived: 292.78/1225 = 0.2390040816 EUR/kg ex VAT; 5.98/25 = 0.2392 EUR/kg per bag. Value used: 0.239004082 EUR/kg. Pack size and trade stage (Dutch B2B webshop, 25 kg bags/pallet) differ from EC bulk market prices.",
+      "status": "sourced"
+    },
+    {
+      "id": "S8",
+      "topic": "Calcium carbonate price (unverified)",
+      "citation": "User-reported Europages listing for bulk calcium carbonate.",
+      "url": "",
+      "accessed": "2026-12-30 (attempted verification; specific listing not accessible)",
+      "observed": "User reported Europages listing range 0.26-0.30 EUR/kg bulk; specific Europages page could not be reopened/accessed on 2026-12-30 (Europages search returned empty content). Value kept at 0.30 EUR/kg and marked unverified; pack size and trade stage differ from EC bulk market prices.",
+      "status": "unverified"
+    },
+    {
+      "id": "S9_SOY",
+      "topic": "Soybean meal inclusion guidance for pigs",
+      "citation": "Feedipedia, Soybean meal (page updated 2019, accessed 2026-12-30).",
+      "url": "https://www.feedipedia.org/node/674",
+      "accessed": "2026-12-30",
+      "observed": "Growing and finishing pigs section: grower trials used 19.1-33.5% soybean meal in maize-based diets; late-finishing pigs 9.5-23.2% supported similar growth; no explicit maximum inclusion limit stated for growing-finishing pigs.",
+      "status": "sourced"
+    },
+    {
+      "id": "S9_PEAS",
+      "topic": "Peas inclusion guidance for pigs",
+      "citation": "Feedipedia, Pea seeds (accessed 2026-12-30).",
+      "url": "https://www.feedipedia.org/node/264",
+      "accessed": "2026-12-30",
+      "observed": "Starter diets can contain up to 10% ground raw field peas; processing can increase maximum recommended level up to 20%. For growing-finishing pigs, ground raw peas could be included as the only source of supplemental protein provided amino-acid balance (methionine/tryptophan) is optimal. No numeric maximum for 75-100 kg pigs; 20% cap is a conservative choice marked unverified.",
+      "status": "unverified"
+    },
+    {
+      "id": "S9_MAIZE",
+      "topic": "Maize inclusion guidance for pigs",
+      "citation": "Feedipedia, Maize grain (accessed 2026-12-30).",
+      "url": "https://www.feedipedia.org/node/556",
+      "accessed": "2026-12-30",
+      "observed": "Pigs section: maize is the reference energy source for growing and fattening pigs, of utmost value provided protein/vitamin/mineral deficiencies are counterbalanced. No numerical maximum inclusion limit stated.",
+      "status": "sourced"
+    },
+    {
+      "id": "S9_BARLEY",
+      "topic": "Barley inclusion guidance for pigs",
+      "citation": "Feedipedia, Barley grain (accessed 2026-12-30).",
+      "url": "https://www.feedipedia.org/node/227",
+      "accessed": "2026-12-30",
+      "observed": "Pigs section: inclusion rate of barley for weaner pigs should be below 40% of diet DM; in growing and finishing pigs and gestating/lactating sows, barley meal can be used as the only cereal grain without adverse effects on performance (Harrold, 1999).",
+      "status": "sourced"
+    },
+    {
+      "id": "S9_WHEAT",
+      "topic": "Wheat inclusion guidance for pigs",
+      "citation": "Feedipedia, Wheat grain (accessed 2026-12-30).",
+      "url": "https://www.feedipedia.org/node/223",
+      "accessed": "2026-12-30",
+      "observed": "Pigs section: in concentrates, wheat can be included at up to 30% for growing pigs and up to 50% for fattening pigs (Ewing, 1997; Blair, 2011). 75-100 kg class uses 50% cap; this cap binds and vet should confirm.",
+      "status": "sourced"
+    },
+    {
+      "id": "S9_SUN",
+      "topic": "Sunflower meal evidence for exclusion",
+      "citation": "Feedipedia, Sunflower meal (accessed 2026-12-30).",
+      "url": "https://www.feedipedia.org/node/732",
+      "accessed": "2026-12-30",
+      "observed": "DE growing pig (MJ/kg DM): general solvent-extracted 10.3 (n=17); dehulled/partially dehulled 11.6 (n=8); non-dehulled 10.1 (n=7); mechanically extracted 12.1. Snapshot sunflower meal CP 291 g/kg as-fed, DM 915, CF 225 does not match one Feedipedia class cleanly; snapshot DEswine is null, so feed excluded.",
+      "status": "sourced"
+    },
+    {
+      "id": "S10",
+      "topic": "Provisional inclusion caps from repo guidance",
+      "citation": "src/lib/ration/feedGuidance.ts (and feedGuidance.test.ts): mineral/supplement cap 5%, concentrated protein cap 30%, ordinary feeds 60%; comments call them conservative starting points for review, not animal-specific prescriptions.",
+      "url": "local repo src/lib/ration/feedGuidance.ts",
+      "accessed": "2026-12-30",
+      "observed": "Guidance cap for mineral/supplement feeds (incl. salt, limestone, phosphate) = 5%; concentrated protein (CP >=300 g/kg) cap = 30%. Source string in code cites NRC and Feed Tables as starting guidance. Used here for minerals 5% and soybean meal baseline 30%; provisional pending vet.",
+      "status": "provisional"
+    },
+    {
+      "id": "S11",
+      "topic": "Study protocol parameters",
+      "citation": "docs/recoverable-study-plan.md and this inputs.json written rule.",
+      "url": "local repo docs/recoverable-study-plan.md",
+      "accessed": "2026-12-30",
+      "observed": "Batch 1,000 kg; 3 starting rations (min cost, min footprint, intermediate min cost with midpoint footprint cap); soybean meal price +20% shock; availability shock rule fixed in inputs.json as 50% of baseline maximum inclusion (0.5 x 30% = 15%) for all starting rations before looking at re-optimisation results; min-change cost tolerance 1%; sensitivity footprint cap +5% and cost tolerances 0.5/1/2/5%.",
+      "status": "sourced"
+    },
+    {
+      "id": "S12",
+      "topic": "Veterinary confirmation pending",
+      "citation": "Vet friend asked by user; no answer yet at 2026-12-30.",
+      "url": "",
+      "accessed": "2026-12-30",
+      "observed": "No confirmation yet for pig class, requirement vector (especially DE as a minimum and 870/900 conversion), inclusion limits (wheat 50% binds, peas 20% binds and is unverified, soy baseline 30% provisional, mineral caps 5% provisional) or mineral prices (calcium carbonate unverified).",
+      "status": "provisional"
+    }
+  ]
+}

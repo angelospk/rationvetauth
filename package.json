@@ -15,7 +15,8 @@
     "lint": "prettier --plugin-search-dir . --check . && eslint .",
     "format": "prettier --plugin-search-dir . --write .",
     "test:integration": "playwright test",
-    "test:unit": "vitest"
+    "test:unit": "vitest",
+    "study": "node scripts/run-recoverable-study.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -51,6 +52,7 @@
     "#lib/*": "./src/lib/*"
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
     "@floating-ui/dom": "^1.8.1",
     "pocketbase": "^0.18.2"
   },
