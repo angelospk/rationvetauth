@@ -19,12 +19,15 @@ import type {
 	CheckRow,
 	CompositionRow,
 	LoadedStudyInputs,
+	PairSummary,
 	SensitivityRow,
 	StudyResults
 } from '../src/lib/ration/recoverableStudy.ts';
 
-const BANNER =
-	'PROVISIONAL — NOT FOR PUBLICATION — recoverable ration study v2, snapshot 2026-10, provisional inputs';
+function studyBanner(inputs: LoadedStudyInputs['inputs']): string {
+	const ver = inputs.version ? ` ${inputs.version}` : '';
+	return `PROVISIONAL — NOT FOR PUBLICATION — ${inputs.study}${ver}, snapshot ${inputs.snapshot}, provisional inputs`;
+}
 const DEFAULT_INPUTS = fileURLToPath(
 	new URL('../data/recoverable-study/2026-10-v2/inputs.json', import.meta.url)
 );
@@ -54,9 +57,9 @@ function addSheet(
 	XLSX.utils.book_append_sheet(wb, ws, name);
 }
 
-function buildInputsSheet(loaded: LoadedStudyInputs): unknown[][] {
+function buildInputsSheet(loaded: LoadedStudyInputs, banner: string): unknown[][] {
 	const { inputs, feeds, feedMeta, requirementsMeta } = loaded;
-	const rows: unknown[][] = [[BANNER]];
+	const rows: unknown[][] = [[banner]];
 
 	rows.push([]);
 	rows.push(['STUDY PARAMETERS']);
@@ -197,11 +200,11 @@ function buildInputsSheet(loaded: LoadedStudyInputs): unknown[][] {
 	return rows;
 }
 
-function buildScenariosSheet(results: StudyResults): unknown[][] {
-	const { inputs, cases } = results;
+function buildScenariosSheet(results: StudyResults, banner: string): unknown[][] {
+	const { inputs, cases, shockedFeedLabel } = results;
 	const startCases = cases.filter((c) => c.response === 'STARTING');
 	const midCap = cases.find((c) => c.id === 'START_INTERMEDIATE')?.footprintCapKgPerT;
-	const rows: unknown[][] = [[BANNER]];
+	const rows: unknown[][] = [[banner]];
 
 	rows.push([]);
 	rows.push(['STARTING RATIONS']);
@@ -241,7 +244,7 @@ function buildScenariosSheet(results: StudyResults): unknown[][] {
 				shock.feed,
 				'price increase',
 				`price multiplier ${shock.multiplier} (x base)`,
-				`Soybean meal price +${Math.round(((shock.multiplier ?? 1) - 1) * 100)}%; shocked price used in all three responses; other prices and inclusion limits unchanged.`
+				`${shockedFeedLabel} price +${Math.round(((shock.multiplier ?? 1) - 1) * 100)}%; shocked price used in all three responses; other prices and inclusion limits unchanged.`
 			]);
 		} else {
 			const baseline = inputs.feedLimits.find((l) => l.Title === shock.feed)!;
@@ -290,7 +293,65 @@ function buildScenariosSheet(results: StudyResults): unknown[][] {
 	return rows;
 }
 
-function buildCasesSheet(cases: CaseResult[], requirementTitles: string[]): unknown[][] {
+function appendPairSummaryRows(
+	rows: unknown[][],
+	title: string,
+	pairs: PairSummary[],
+	includeEnergyFloor: boolean
+): void {
+	rows.push([]);
+	rows.push([title]);
+	const header = [
+		'pair_id',
+		...(includeEnergyFloor ? ['me_floor_kcal_per_kg'] : []),
+		'start_ration',
+		'shock',
+		'min_cost_status',
+		'min_change_status',
+		'min_cost_total_abs_change_kg_per_t',
+		'min_cost_moved_kg_per_t',
+		'min_change_total_abs_change_kg_per_t',
+		'min_change_moved_kg_per_t',
+		'reduction_total_abs_change_kg_per_t',
+		'reduction_moved_kg_per_t',
+		'reduction_pct',
+		'extra_cost_eur_per_t',
+		'extra_cost_pct',
+		'eligible',
+		'useful',
+		'note'
+	];
+	rows.push(header);
+	for (const p of pairs) {
+		rows.push([
+			p.pairId,
+			...(includeEnergyFloor ? [p.energyFloor] : []),
+			p.startId,
+			p.shock,
+			p.minCostStatus,
+			p.minChangeStatus,
+			p.minCostAbsChangeKgPerT,
+			p.minCostMovedKgPerT,
+			p.minChangeAbsChangeKgPerT,
+			p.minChangeMovedKgPerT,
+			p.reductionAbsChangeKgPerT,
+			p.reductionMovedKgPerT,
+			p.reductionPct,
+			p.extraCostEurPerT,
+			p.extraCostPct,
+			p.eligible ? 'yes' : 'no',
+			p.useful ? 'yes' : 'no',
+			p.note
+		]);
+	}
+}
+
+function buildCasesSheet(
+	results: StudyResults,
+	requirementTitles: string[],
+	banner: string
+): unknown[][] {
+	const { cases, pairs, shockedFeedSlug } = results;
 	const headers = [
 		'case_id',
 		'start_ration',
@@ -312,10 +373,10 @@ function buildCasesSheet(cases: CaseResult[], requirementTitles: string[]): unkn
 		'footprint_cap_kg_co2e_per_t',
 		'footprint_ok',
 		'batch_mass_kg',
-		'soy_kg_per_t',
-		'soy_share_pct',
-		'soy_max_pct',
-		'soy_within_limit',
+		`${shockedFeedSlug}_kg_per_t`,
+		`${shockedFeedSlug}_share_pct`,
+		`${shockedFeedSlug}_max_pct`,
+		`${shockedFeedSlug}_within_limit`,
 		...requirementTitles.map((title) => `${title}_achieved`),
 		'nutrients_ok',
 		'absolute_change_kg_per_t',
@@ -325,7 +386,7 @@ function buildCasesSheet(cases: CaseResult[], requirementTitles: string[]): unkn
 		'cost_cap_ok',
 		'reason'
 	];
-	const rows: unknown[][] = [[BANNER], headers];
+	const rows: unknown[][] = [[banner], headers];
 	for (const row of cases) {
 		rows.push([
 			row.id,
@@ -348,10 +409,10 @@ function buildCasesSheet(cases: CaseResult[], requirementTitles: string[]): unkn
 			row.footprintCapKgPerT,
 			row.footprintOk,
 			row.batchMassKg,
-			row.soyKgPerT,
-			row.soySharePct,
-			row.soyMaxPct,
-			row.soyWithinLimit,
+			row.shockedKgPerT,
+			row.shockedSharePct,
+			row.shockedMaxPct,
+			row.shockedWithinLimit,
 			...requirementTitles.map((title) => row.nutrients[title]),
 			row.nutrientsOk,
 			row.absoluteChangeKgPerT,
@@ -362,15 +423,22 @@ function buildCasesSheet(cases: CaseResult[], requirementTitles: string[]): unkn
 			row.reason
 		]);
 	}
+	appendPairSummaryRows(
+		rows,
+		'PAIR SUMMARY (6 START x SHOCK PAIRS — total absolute change vs moved kg = half)',
+		pairs,
+		false
+	);
 	return rows;
 }
 
 function buildCompositionsSheet(
 	compositions: CompositionRow[],
-	feedTitles: string[]
+	feedTitles: string[],
+	banner: string
 ): unknown[][] {
 	const headers = ['case_id', ...feedTitles, 'total_kg', 'status'];
-	const rows: unknown[][] = [[BANNER], headers];
+	const rows: unknown[][] = [[banner], headers];
 	for (const row of compositions) {
 		const amounts = row.amounts ?? feedTitles.map(() => null);
 		rows.push([row.caseId, ...amounts, row.totalKg, row.status]);
@@ -378,9 +446,9 @@ function buildCompositionsSheet(
 	return rows;
 }
 
-function buildChecksSheet(checks: CheckRow[]): unknown[][] {
+function buildChecksSheet(checks: CheckRow[], banner: string): unknown[][] {
 	const rows: unknown[][] = [
-		[BANNER],
+		[banner],
 		['case_id', 'group', 'check', 'target', 'achieved', 'unit', 'ok', 'detail']
 	];
 	for (const row of checks) {
@@ -398,9 +466,9 @@ function buildChecksSheet(checks: CheckRow[]): unknown[][] {
 	return rows;
 }
 
-function buildSourcesSheet(results: StudyResults): unknown[][] {
+function buildSourcesSheet(results: StudyResults, banner: string): unknown[][] {
 	const rows: unknown[][] = [
-		[BANNER],
+		[banner],
 		['source_id', 'topic', 'citation', 'url', 'accessed', 'observed', 'status']
 	];
 	for (const source of results.inputs.sources) {
@@ -417,9 +485,10 @@ function buildSourcesSheet(results: StudyResults): unknown[][] {
 	return rows;
 }
 
-function buildSensitivitySheet(rowsData: SensitivityRow[]): unknown[][] {
+function buildSensitivitySheet(results: StudyResults, banner: string): unknown[][] {
+	const { sensitivity: rowsData, energyFloorPairs, shockedFeedSlug } = results;
 	const rows: unknown[][] = [
-		[BANNER],
+		[banner],
 		['Extra sensitivity runs only — never counted in the 21 cases.'],
 		[
 			'sensitivity_id',
@@ -439,7 +508,7 @@ function buildSensitivitySheet(rowsData: SensitivityRow[]): unknown[][] {
 			'cost_vs_min_cost_pct',
 			'absolute_change_kg_per_t',
 			'moved_kg_per_t',
-			'soy_kg_per_t',
+			`${shockedFeedSlug}_kg_per_t`,
 			'reason'
 		]
 	];
@@ -462,9 +531,17 @@ function buildSensitivitySheet(rowsData: SensitivityRow[]): unknown[][] {
 			row.costVsMinCostPct,
 			row.absoluteChangeKgPerT,
 			row.movedKgPerT,
-			row.soyKgPerT,
+			row.shockedKgPerT,
 			row.reason
 		]);
+	}
+	if (energyFloorPairs.length > 0) {
+		appendPairSummaryRows(
+			rows,
+			'ENERGY FLOOR PAIR SUMMARY (full design recomputed at each ME floor — total absolute change vs moved kg = half)',
+			energyFloorPairs,
+			true
+		);
 	}
 	return rows;
 }
@@ -478,20 +555,21 @@ async function main(): Promise<void> {
 	const glpk = await (glpkFactory as unknown as () => Promise<any>)();
 	const loaded = await loadStudyInputs(inputsPath);
 	const results = await runStudy(glpk, loaded);
+	const banner = studyBanner(loaded.inputs);
 
 	const wb = XLSX.utils.book_new();
-	addSheet(wb, 'Inputs', buildInputsSheet(loaded), [34, 34, 18, 16, 16, 18, 18, 18, 30, 12, 12, 14, 16, 16, 16, 16, 14, 14, 14, 14, 14, 14, 40, 40, 40, 40]);
-	addSheet(wb, 'Scenarios', buildScenariosSheet(results), [46, 24, 26, 36, 80]);
-	addSheet(wb, 'Cases', buildCasesSheet(results.cases, results.requirementsMeta.map((req) => req.Title)), [40, 14, 18, 12, 70, 12, 10, 40, 12, 14, 14, 16, 16, 14, 16, 16, 16, 18, 12, 12, 14, 12, 12, 14, 14, 16, 14, 14, 14, 14, 14, 14, 14, 14, 40, 14, 60]);
+	addSheet(wb, 'Inputs', buildInputsSheet(loaded, banner), [34, 34, 18, 16, 16, 18, 18, 18, 30, 12, 12, 14, 16, 16, 16, 16, 14, 14, 14, 14, 14, 14, 40, 40, 40, 40]);
+	addSheet(wb, 'Scenarios', buildScenariosSheet(results, banner), [46, 24, 26, 36, 80]);
+	addSheet(wb, 'Cases', buildCasesSheet(results, results.requirementsMeta.map((req) => req.Title), banner), [40, 14, 18, 12, 70, 12, 10, 40, 12, 14, 14, 16, 16, 14, 16, 16, 16, 18, 12, 12, 14, 12, 12, 14, 14, 16, 14, 14, 14, 14, 14, 14, 14, 14, 40, 14, 60]);
 	addSheet(
 		wb,
 		'Compositions',
-		buildCompositionsSheet(results.compositions, results.feeds.map((f) => f.Title as string)),
+		buildCompositionsSheet(results.compositions, results.feeds.map((f) => f.Title as string), banner),
 		[40, 15, 15, 15, 15, 15, 15, 15, 15, 12, 12]
 	);
-	addSheet(wb, 'Checks', buildChecksSheet(results.checks), [40, 12, 22, 14, 14, 14, 8, 70]);
-	addSheet(wb, 'Sources', buildSourcesSheet(results), [12, 30, 50, 40, 22, 80, 14]);
-	addSheet(wb, 'Sensitivity', buildSensitivitySheet(results.sensitivity), [46, 24, 14, 18, 12, 26, 14, 20, 12, 10, 14, 18, 20, 16, 16, 16, 14, 12, 60]);
+	addSheet(wb, 'Checks', buildChecksSheet(results.checks, banner), [40, 12, 22, 14, 14, 14, 8, 70]);
+	addSheet(wb, 'Sources', buildSourcesSheet(results, banner), [12, 30, 50, 40, 22, 80, 14]);
+	addSheet(wb, 'Sensitivity', buildSensitivitySheet(results, banner), [46, 24, 14, 18, 12, 26, 14, 20, 12, 10, 14, 18, 20, 16, 16, 16, 14, 12, 60]);
 
 	const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 	mkdirSync(path.dirname(outPath), { recursive: true });

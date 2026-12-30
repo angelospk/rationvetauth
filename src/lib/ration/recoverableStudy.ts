@@ -21,7 +21,31 @@ export type StartId = (typeof START_IDS)[number];
 export type ResponseId = (typeof RESPONSES)[number];
 export type ShockType = 'price' | 'availability';
 export type CaseStatus = 'optimal' | 'unchanged' | 'infeasible' | 'invalid';
-export type PriceBasis = 'base' | `soy_plus_${number}pct`;
+export type PriceBasis = 'base' | `${string}_plus_${number}pct`;
+
+const SHOCK_FEED_META: Record<string, { slug: string; label: string }> = {
+	'Σόγιας - 44': { slug: 'soy', label: 'Soybean meal' },
+	'Σιτάρι (μαλακό)': { slug: 'wheat', label: 'Soft wheat' },
+	Καλαμπόκι: { slug: 'maize', label: 'Maize' },
+	Κριθάρι: { slug: 'barley', label: 'Barley' },
+	Ηλίανθου: { slug: 'sunflower', label: 'Sunflower meal' },
+	Μπιζέλι: { slug: 'peas', label: 'Peas' }
+};
+
+export function shockedIngredientSlug(title: string): string {
+	return (
+		SHOCK_FEED_META[title]?.slug ??
+		(title
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '_')
+			.replace(/^_|_$/g, '') ||
+			'shocked')
+	);
+}
+
+export function shockedIngredientLabel(title: string): string {
+	return SHOCK_FEED_META[title]?.label ?? title;
+}
 
 export interface RequirementInput {
 	Title: string;
@@ -104,6 +128,7 @@ export interface ExcludedFeedInput {
 }
 export interface StudyInputs {
 	study: string;
+	version?: string;
 	snapshot: string;
 	snapshot_file: string;
 	provisional: boolean;
@@ -134,6 +159,9 @@ export interface StudyInputs {
 	sensitivity: {
 		footprintCapMultiplier: { value: number; unit: string; status: string; source_id: string };
 		costTolerancesPct: number[];
+		energyFloors?: number[];
+		priceShockMultipliers?: number[];
+		availabilityCapsPct?: number[];
 		note: string;
 	};
 	sources: SourceInput[];
@@ -211,6 +239,10 @@ export interface CaseResult {
 	footprintCapKgPerT: number | null;
 	footprintOk: boolean | null;
 	batchMassKg: number | null;
+	shockedKgPerT: number | null;
+	shockedSharePct: number | null;
+	shockedMaxPct: number | null;
+	shockedWithinLimit: boolean | null;
 	soyKgPerT: number | null;
 	soySharePct: number | null;
 	soyMaxPct: number | null;
@@ -241,12 +273,36 @@ export interface CheckRow {
 	ok: boolean | null;
 	detail: string;
 }
+export interface PairSummary {
+	pairId: string;
+	startId: StartId;
+	shock: string;
+	energyFloor: number | null;
+	minCostStatus: CaseStatus;
+	minChangeStatus: CaseStatus;
+	minCostEurPerT: number | null;
+	minChangeEurPerT: number | null;
+	extraCostEurPerT: number | null;
+	extraCostPct: number | null;
+	minCostAbsChangeKgPerT: number | null;
+	minCostMovedKgPerT: number | null;
+	minChangeAbsChangeKgPerT: number | null;
+	minChangeMovedKgPerT: number | null;
+	reductionAbsChangeKgPerT: number | null;
+	reductionMovedKgPerT: number | null;
+	reductionPct: number | null;
+	eligible: boolean;
+	useful: boolean;
+	note: string;
+}
 export interface SensitivityRow {
 	id: string;
 	type:
 		| 'footprint_cap_plus_5pct'
 		| 'cost_tolerance_pct'
 		| 'energy_floor'
+		| 'price_shock_magnitude'
+		| 'availability_cap'
 		| 'soy_footprint_proxy'
 		| 'key_cap';
 	startId: StartId;
@@ -264,6 +320,7 @@ export interface SensitivityRow {
 	costVsMinCostPct: number | null;
 	absoluteChangeKgPerT: number | null;
 	movedKgPerT: number | null;
+	shockedKgPerT: number | null;
 	soyKgPerT: number | null;
 	reason: string | null;
 }
@@ -274,7 +331,12 @@ export interface StudyResults {
 	feedMeta: FeedMeta[];
 	requirements: Requirement[];
 	requirementsMeta: RequirementMeta[];
+	shockedFeed: string;
+	shockedFeedSlug: string;
+	shockedFeedLabel: string;
 	cases: CaseResult[];
+	pairs: PairSummary[];
+	energyFloorPairs: PairSummary[];
 	compositions: CompositionRow[];
 	checks: CheckRow[];
 	sensitivity: SensitivityRow[];
@@ -535,6 +597,8 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 	}
 	const targetIndex = indexByTitle.get(targetTitle);
 	if (targetIndex === undefined) throw new Error(`Shock feed ${targetTitle} is not an active feed`);
+	const targetSlug = shockedIngredientSlug(targetTitle);
+	const targetLabel = shockedIngredientLabel(targetTitle);
 
 	const limitByTitle = new Map(inputs.feedLimits.map((l) => [l.Title, l] as const));
 	const baseBounds: FeedBound[] = activeTitles.map((title) => {
@@ -597,9 +661,9 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 		const boundsCheck = checkBounds(args.bounds, args.amounts);
 		const batchMassKg = sum(args.amounts);
 		const massOk = Math.abs(batchMassKg - W) <= TOL * Math.max(1, W);
-		const soyKgPerT = args.amounts[targetIndex];
-		const soySharePct = (soyKgPerT / W) * 100;
-		const soyWithinLimit = soyKgPerT <= (args.targetMaxPct / 100) * W + TOL;
+		const shockedKgPerT = args.amounts[targetIndex];
+		const shockedSharePct = (shockedKgPerT / W) * 100;
+		const shockedWithinLimit = shockedKgPerT <= (args.targetMaxPct / 100) * W + TOL;
 		const referenceAmounts = args.referenceAmounts;
 		const absoluteChangeKgPerT = referenceAmounts
 			? args.amounts.reduce(
@@ -618,7 +682,7 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 		if (!footprintOk) notes.push('footprint cap exceeded');
 		if (!boundsCheck.ok) notes.push(boundsCheck.detail);
 		if (!massOk) notes.push('batch mass not 1,000 kg');
-		if (!soyWithinLimit) notes.push(`soybean meal exceeds ${args.targetMaxPct}% cap`);
+		if (!shockedWithinLimit) notes.push(`${targetLabel.toLowerCase()} exceeds ${args.targetMaxPct}% cap`);
 		return {
 			nutrients,
 			nutrientsOk,
@@ -627,9 +691,12 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			boundsCheck,
 			batchMassKg,
 			massOk,
-			soyKgPerT,
-			soySharePct,
-			soyWithinLimit,
+			shockedKgPerT,
+			shockedSharePct,
+			shockedWithinLimit,
+			soyKgPerT: shockedKgPerT,
+			soySharePct: shockedSharePct,
+			soyWithinLimit: shockedWithinLimit,
 			absoluteChangeKgPerT,
 			movedKgPerT: absoluteChangeKgPerT / 2,
 			sameAsStart,
@@ -649,9 +716,9 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 				shock,
 				feeds: scenarioFeeds,
 				bounds: baseBounds,
-				priceBasis: `soy_plus_${pricePct}pct`,
+				priceBasis: `${targetSlug}_plus_${pricePct}pct`,
 				targetMaxPct: baseTargetMaxPct,
-				description: `Soybean meal price +${pricePct}% (other prices unchanged).`
+				description: `${targetLabel} price +${pricePct}% (other prices unchanged).`
 			};
 		}
 		if (shock.type === 'availability') {
@@ -667,7 +734,7 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 				bounds: scenarioBounds,
 				priceBasis: 'base',
 				targetMaxPct: effectivePct,
-				description: `Soybean meal maximum inclusion limited to ${effectivePct}% of the mix (${shock.factor * 100}% of baseline ${baseTargetMaxPct}% cap; prices unchanged).`
+				description: `${targetLabel} maximum inclusion limited to ${effectivePct}% of the mix (${shock.factor * 100}% of baseline ${baseTargetMaxPct}% cap; prices unchanged).`
 			};
 		}
 		throw new Error(`Unknown shock type ${String(shock.type)}`);
@@ -677,8 +744,8 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 		if (response === 'STARTING') return ctx.description;
 		const shockText =
 			ctx.shock.type === 'price'
-				? `Soybean meal +${Math.round((ctx.shock.multiplier! - 1) * 100)}% price (shocked price used in all responses; other prices unchanged)`
-				: `Soybean meal availability cap ${ctx.targetMaxPct}% of mix (same cap for all starting rations; prices unchanged)`;
+				? `${targetLabel} +${Math.round((ctx.shock.multiplier! - 1) * 100)}% price (shocked price used in all responses; other prices unchanged)`
+				: `${targetLabel} availability cap ${ctx.targetMaxPct}% of mix (same cap for all starting rations; prices unchanged)`;
 		const responseText =
 			response === 'UNCHANGED'
 				? 'keep the starting mix unchanged and evaluate it (no re-optimisation)'
@@ -715,6 +782,10 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 		footprintCapKgPerT: args.footprintCapKgPerT,
 		footprintOk: null,
 		batchMassKg: null,
+		shockedKgPerT: null,
+		shockedSharePct: null,
+		shockedMaxPct: args.soyMaxPct,
+		shockedWithinLimit: null,
 		soyKgPerT: null,
 		soySharePct: null,
 		soyMaxPct: args.soyMaxPct,
@@ -802,6 +873,9 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			footprintKgPerT: evalRes.footprintKgPerT,
 			footprintOk: evalRes.footprintOk,
 			batchMassKg: evalRes.batchMassKg,
+			shockedKgPerT: evalRes.shockedKgPerT,
+			shockedSharePct: evalRes.shockedSharePct,
+			shockedWithinLimit: evalRes.shockedWithinLimit,
 			soyKgPerT: evalRes.soyKgPerT,
 			soySharePct: evalRes.soySharePct,
 			soyWithinLimit: evalRes.soyWithinLimit,
@@ -987,6 +1061,9 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			footprintKgPerT: evalRes.footprintKgPerT,
 			footprintOk: evalRes.footprintOk,
 			batchMassKg: evalRes.batchMassKg,
+			shockedKgPerT: evalRes.shockedKgPerT,
+			shockedSharePct: evalRes.shockedSharePct,
+			shockedWithinLimit: evalRes.shockedWithinLimit,
 			soyKgPerT: evalRes.soyKgPerT,
 			soySharePct: evalRes.soySharePct,
 			soyWithinLimit: evalRes.soyWithinLimit,
@@ -1056,6 +1133,9 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			footprintKgPerT: evalRes.footprintKgPerT,
 			footprintOk: evalRes.footprintOk,
 			batchMassKg: evalRes.batchMassKg,
+			shockedKgPerT: evalRes.shockedKgPerT,
+			shockedSharePct: evalRes.shockedSharePct,
+			shockedWithinLimit: evalRes.shockedWithinLimit,
 			soyKgPerT: evalRes.soyKgPerT,
 			soySharePct: evalRes.soySharePct,
 			soyWithinLimit: evalRes.soyWithinLimit,
@@ -1251,12 +1331,12 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 		checks.push({
 			caseId: row.id,
 			group: 'constraint',
-			name: 'soy_limit',
-			target: ((row.soyMaxPct ?? 0) / 100) * W,
-			achieved: row.soyKgPerT,
+			name: `${targetSlug}_limit`,
+			target: ((row.shockedMaxPct ?? 0) / 100) * W,
+			achieved: row.shockedKgPerT,
 			unit: 'kg/t',
-			ok: row.soyWithinLimit,
-			detail: `Soybean meal maximum inclusion ${row.soyMaxPct}% of the mix.`
+			ok: row.shockedWithinLimit,
+			detail: `${targetLabel} maximum inclusion ${row.shockedMaxPct}% of the mix.`
 		});
 		checks.push({
 			caseId: row.id,
@@ -1281,32 +1361,157 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			});
 		}
 	}
+	const summarizePair = (args: {
+		pairId: string;
+		startId: StartId;
+		shock: string;
+		energyFloor: number | null;
+		minCost?: {
+			status: CaseStatus;
+			compliant: boolean;
+			costEurPerT: number | null;
+			absoluteChangeKgPerT: number | null;
+			movedKgPerT: number | null;
+			reason: string | null;
+		};
+		minChange?: {
+			status: CaseStatus;
+			compliant: boolean;
+			costEurPerT: number | null;
+			absoluteChangeKgPerT: number | null;
+			movedKgPerT: number | null;
+			reason: string | null;
+		};
+	}): PairSummary => {
+		const { pairId, startId, shock, energyFloor, minCost, minChange } = args;
+		const minCostStatus: CaseStatus = minCost?.status ?? 'infeasible';
+		const minChangeStatus: CaseStatus = minChange?.status ?? 'infeasible';
+		const bothOptimalCompliant = Boolean(
+			minCost?.status === 'optimal' &&
+				minChange?.status === 'optimal' &&
+				minCost.compliant &&
+				minChange.compliant &&
+				finite(minCost.absoluteChangeKgPerT) &&
+				finite(minChange.absoluteChangeKgPerT) &&
+				finite(minCost.costEurPerT) &&
+				finite(minChange.costEurPerT)
+		);
+		const minCostAbs = finite(minCost?.absoluteChangeKgPerT) ? minCost!.absoluteChangeKgPerT! : null;
+		const minCostMoved = finite(minCost?.movedKgPerT) ? minCost!.movedKgPerT! : null;
+		const minChangeAbs = finite(minChange?.absoluteChangeKgPerT)
+			? minChange!.absoluteChangeKgPerT!
+			: null;
+		const minChangeMoved = finite(minChange?.movedKgPerT) ? minChange!.movedKgPerT! : null;
+		const reductionAbs =
+			bothOptimalCompliant && minCostAbs !== null && minChangeAbs !== null
+				? minCostAbs - minChangeAbs
+				: null;
+		const reductionMoved = reductionAbs !== null ? reductionAbs / 2 : null;
+		const reductionPct =
+			reductionAbs !== null && minCostAbs !== null && minCostAbs > 1e-3
+				? (reductionAbs / minCostAbs) * 100
+				: null;
+		const extraCostEurPerT =
+			bothOptimalCompliant && minCost?.costEurPerT !== null && minChange?.costEurPerT !== null
+				? minChange!.costEurPerT! - minCost!.costEurPerT!
+				: null;
+		const extraCostPct =
+			extraCostEurPerT !== null && minCost?.costEurPerT
+				? (extraCostEurPerT / minCost.costEurPerT) * 100
+				: null;
+		const eligible = Boolean(bothOptimalCompliant && minCostAbs !== null && minCostAbs >= 10);
+		const useful = Boolean(
+			eligible &&
+				reductionAbs !== null &&
+				reductionPct !== null &&
+				reductionAbs >= 10 &&
+				reductionPct >= 25
+		);
+		let note: string;
+		if (!bothOptimalCompliant) {
+			note =
+				minCost?.reason ??
+				minChange?.reason ??
+				`Infeasible or non-compliant (${minCostStatus} / ${minChangeStatus}).`;
+		} else if (!eligible) {
+			note =
+				minCostAbs !== null && minCostAbs <= 1e-3
+					? 'No adjustment needed (min-cost change = 0 kg/t).'
+					: `Not eligible: min-cost change ${minCostAbs?.toFixed(3)} kg/t < 10 kg/t.`;
+		} else if (useful) {
+			note = `Useful: reduction ${reductionAbs!.toFixed(3)} kg/t (${reductionPct!.toFixed(2)}%) >= 10 kg/t and 25%.`;
+		} else {
+			note = `Eligible, not useful: reduction ${reductionAbs!.toFixed(3)} kg/t (${reductionPct!.toFixed(2)}%) below 10 kg/t or 25%.`;
+		}
+		return {
+			pairId,
+			startId,
+			shock,
+			energyFloor,
+			minCostStatus,
+			minChangeStatus,
+			minCostEurPerT: minCost?.costEurPerT ?? null,
+			minChangeEurPerT: minChange?.costEurPerT ?? null,
+			extraCostEurPerT,
+			extraCostPct,
+			minCostAbsChangeKgPerT: minCostAbs,
+			minCostMovedKgPerT: minCostMoved,
+			minChangeAbsChangeKgPerT: minChangeAbs,
+			minChangeMovedKgPerT: minChangeMoved,
+			reductionAbsChangeKgPerT: reductionAbs,
+			reductionMovedKgPerT: reductionMoved,
+			reductionPct,
+			eligible,
+			useful,
+			note
+		};
+	};
+
+	const pairs: PairSummary[] = [];
 	for (const startId of START_IDS) {
 		for (const shock of inputs.shocks) {
-			const minCost = cases.find((caseRow) => caseRow.startId === startId && caseRow.shock === shock.id && caseRow.response === 'MIN_COST');
-			const minChange = cases.find((caseRow) => caseRow.startId === startId && caseRow.shock === shock.id && caseRow.response === 'MIN_CHANGE');
-			const minCostChange = minCost?.absoluteChangeKgPerT ?? 0;
-			const minChangeChange = minChange?.absoluteChangeKgPerT ?? 0;
-			const eligible = Boolean(
-				minCost?.status === 'optimal' &&
-				minChange?.status === 'optimal' &&
-				minCost?.compliant &&
-				minChange?.compliant &&
-				minCostChange >= 10 &&
-				minCostChange - minChangeChange >= 10 &&
-				(minCostChange > 0 && (minCostChange - minChangeChange) / minCostChange >= 0.25)
+			const minCost = cases.find(
+				(caseRow) =>
+					caseRow.startId === startId &&
+					caseRow.shock === shock.id &&
+					caseRow.response === 'MIN_COST'
 			);
+			const minChange = cases.find(
+				(caseRow) =>
+					caseRow.startId === startId &&
+					caseRow.shock === shock.id &&
+					caseRow.response === 'MIN_CHANGE'
+			);
+			const pair = summarizePair({
+				pairId: `${startId}__${shock.id}`,
+				startId,
+				shock: shock.id,
+				energyFloor: null,
+				minCost,
+				minChange
+			});
+			pairs.push(pair);
 			checks.push({
 				caseId: `PAIR_${startId}__${shock.id}`,
 				group: 'study_metric',
 				name: 'eligible_pair',
 				target: 1,
-				achieved: eligible ? 1 : 0,
+				achieved: pair.eligible ? 1 : 0,
 				unit: 'boolean',
-				ok: eligible,
-				detail: eligible
-					? 'Eligible pair for the preregistered useful-result rule.'
-					: `Not eligible: min-cost change ${minCostChange.toFixed(3)} kg/t; min-change reduction ${(minCostChange - minChangeChange).toFixed(3)} kg/t.`
+				ok: pair.eligible,
+				detail: pair.eligible
+					? `Eligible pair: min-cost change ${pair.minCostAbsChangeKgPerT?.toFixed(3)} kg/t >= 10 kg/t.`
+					: pair.note
+			});
+			checks.push({
+				caseId: `PAIR_${startId}__${shock.id}`,
+				group: 'study_metric',
+				name: 'useful_pair',
+				target: 1,
+				achieved: pair.useful ? 1 : 0,
+				unit: 'boolean',
+				ok: pair.useful,
+				detail: pair.note
 			});
 		}
 	}
@@ -1373,6 +1578,7 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 				costVsMinCostPct: null,
 				absoluteChangeKgPerT: null,
 				movedKgPerT: null,
+				shockedKgPerT: null,
 				soyKgPerT: null,
 				reason: result.reasons.join('; ')
 			};
@@ -1420,6 +1626,7 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			costVsMinCostPct,
 			absoluteChangeKgPerT: evalRes.absoluteChangeKgPerT,
 			movedKgPerT: evalRes.movedKgPerT,
+			shockedKgPerT: evalRes.shockedKgPerT,
 			soyKgPerT: evalRes.soyKgPerT,
 			reason: compliant ? null : notes.join('; ')
 		};
@@ -1600,12 +1807,13 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			}
 		}
 	}
-	// V2 adds pre-declared audit sensitivities for the energy interpretation,
-	// soybean footprint proxy and key inclusion caps. The original 36 rows remain
-	// unchanged and are still the core cap/tolerance sensitivity block.
+	const energyFloorPairs: PairSummary[] = [];
+	// V2/V3 add pre-declared audit sensitivities for the energy interpretation,
+	// shock magnitudes, soybean footprint proxy and key inclusion caps.
+	// The original 36 rows remain unchanged and are still the core cap/tolerance sensitivity block.
 	if (requirements.some((requirement) => requirement.Title === 'MEswine')) {
 		const energyRequirement = requirements.find((requirement) => requirement.Title === 'MEswine')!;
-		const floors = [3000, 3100, 3190];
+		const floors = inputs.sensitivity.energyFloors ?? [3000, 3100, 3190];
 		for (const floor of floors) {
 			const energyReqs = requirements.map((requirement) =>
 				requirement === energyRequirement ? { ...requirement, type: '>', value: floor } : requirement
@@ -1651,19 +1859,30 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 			energyStarts.set('INTERMEDIATE', makeEnergyStart('INTERMEDIATE', energyMid, energyMidCap));
 			for (const startId of START_IDS) {
 				const start = energyStarts.get(startId)!;
-				if (start.result.status !== 'optimal' || start.footPerKg === null) continue;
 				for (const shock of inputs.shocks) {
 					const ctx = scenarioData.get(`${startId}__${shock.id}`)!.ctx;
-					const result = await solveRation(glpk, {
-						feeds: ctx.feeds,
-						requirements: energyReqs,
-						feedBounds: ctx.bounds,
-						totalWeight: W,
-						objective: 'cost',
-						footprintCap: start.footPerKg
-					});
-					const row = makeSensitivityRow({
-						id: `SENS_ENERGY_${floor}__START_${startId}__${shock.id}`,
+					let minCostRes: SolveResult;
+					if (start.result.status !== 'optimal' || start.footPerKg === null || start.amounts === null) {
+						const startReason =
+							start.result.status === 'optimal'
+								? 'starting ration missing composition'
+								: start.result.reasons.join('; ');
+						minCostRes = {
+							status: start.result.status === 'invalid' ? 'invalid' : 'infeasible',
+							reasons: [`Starting ration ${startId} at ME ${floor} is not optimal (${startReason}).`]
+						};
+					} else {
+						minCostRes = await solveRation(glpk, {
+							feeds: ctx.feeds,
+							requirements: energyReqs,
+							feedBounds: ctx.bounds,
+							totalWeight: W,
+							objective: 'cost',
+							footprintCap: start.footPerKg
+						});
+					}
+					const minCostRow = makeSensitivityRow({
+						id: `SENS_ENERGY_${floor}__START_${startId}__${shock.id}__MIN_COST`,
 						type: 'energy_floor',
 						startId,
 						shock: shock.id,
@@ -1671,70 +1890,326 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 						parameterName: 'ME floor',
 						parameterValue: floor,
 						parameterUnit: 'kcal/kg as-fed',
-						result,
+						result: minCostRes,
 						ctx,
 						start,
 						capPerKg: start.footPerKg,
 						costCapBatch: null,
 						refCostPerT: null
 					});
-					if (result.status === 'optimal') {
-						const achievedEnergy = result.amounts.reduce(
-							(total, amount, index) => total + (feeds[index][energyRequirement.Title] as number) * amount,
-							0
-						) / W;
+					if (minCostRes.status === 'optimal') {
+						const achievedEnergy =
+							minCostRes.amounts.reduce(
+								(total, amount, index) =>
+									total + (feeds[index][energyRequirement.Title] as number) * amount,
+								0
+							) / W;
 						if (achievedEnergy < floor - TOL * Math.max(1, floor)) {
-							row.compliant = false;
-							row.reason = `${row.reason ? `${row.reason}; ` : ''}ME floor ${floor} not met`;
+							minCostRow.compliant = false;
+							minCostRow.reason = `${minCostRow.reason ? `${minCostRow.reason}; ` : ''}ME floor ${floor} not met`;
 						}
 					}
-					row.reason = row.reason ? `${row.reason}; energy sensitivity floor ${floor}` : `energy sensitivity floor ${floor}`;
-					sensitivity.push(row);
+					minCostRow.reason = minCostRow.reason
+						? `${minCostRow.reason}; energy sensitivity floor ${floor}`
+						: `energy sensitivity floor ${floor}`;
+					sensitivity.push(minCostRow);
+
+					let mcRes: SolveResult | MinimumChangeResult;
+					let costCapBatch: number | null = null;
+					if (
+						minCostRes.status === 'optimal' &&
+						start.footPerKg !== null &&
+						start.amounts !== null
+					) {
+						costCapBatch = minCostRes.cost * (1 + tolerancePct / 100);
+						mcRes = await solveMinimumChange(glpk, {
+							feeds: ctx.feeds,
+							requirements: energyReqs,
+							feedBounds: ctx.bounds,
+							totalWeight: W,
+							footprintCap: start.footPerKg,
+							referenceAmounts: start.amounts,
+							costCap: costCapBatch
+						});
+					} else {
+						const mcReason =
+							minCostRes.status === 'optimal'
+								? 'starting ration unavailable'
+								: `Min-cost at ME ${floor} is ${minCostRes.status} (${minCostRes.reasons.join('; ')})`;
+						mcRes = {
+							status: minCostRes.status === 'invalid' ? 'invalid' : 'infeasible',
+							reasons: [mcReason]
+						};
+					}
+					const minChangeRow = makeSensitivityRow({
+						id: `SENS_ENERGY_${floor}__START_${startId}__${shock.id}__MIN_CHANGE`,
+						type: 'energy_floor',
+						startId,
+						shock: shock.id,
+						response: 'MIN_CHANGE',
+						parameterName: 'ME floor',
+						parameterValue: floor,
+						parameterUnit: 'kcal/kg as-fed',
+						result: mcRes,
+						ctx,
+						start,
+						capPerKg: start.footPerKg,
+						costCapBatch,
+						refCostPerT: minCostRow.costEurPerT
+					});
+					if (mcRes.status === 'optimal') {
+						const achievedEnergy =
+							mcRes.amounts.reduce(
+								(total, amount, index) =>
+									total + (feeds[index][energyRequirement.Title] as number) * amount,
+								0
+							) / W;
+						if (achievedEnergy < floor - TOL * Math.max(1, floor)) {
+							minChangeRow.compliant = false;
+							minChangeRow.reason = `${minChangeRow.reason ? `${minChangeRow.reason}; ` : ''}ME floor ${floor} not met`;
+						}
+					}
+					minChangeRow.reason = minChangeRow.reason
+						? `${minChangeRow.reason}; energy sensitivity floor ${floor}`
+						: `energy sensitivity floor ${floor}`;
+					sensitivity.push(minChangeRow);
+
+					energyFloorPairs.push(
+						summarizePair({
+							pairId: `ME_${floor}__${startId}__${shock.id}`,
+							startId,
+							shock: shock.id,
+							energyFloor: floor,
+							minCost: minCostRow,
+							minChange: minChangeRow
+						})
+					);
 				}
 			}
 		}
 
-		const soyIndex = targetIndex;
-		const soyProxyFeeds = feeds.map((feed, index) =>
-			index === soyIndex ? { ...feed, footprint: 0.582 } : { ...feed }
-		);
-		const proxyCost = await solveRation(glpk, { feeds: soyProxyFeeds, requirements, feedBounds: baseBounds, totalWeight: W, objective: 'cost' });
-		const proxyGreen = await solveRation(glpk, { feeds: soyProxyFeeds, requirements, feedBounds: baseBounds, totalWeight: W, objective: 'footprint' });
-		const proxyMidCap = proxyCost.status === 'optimal' && proxyGreen.status === 'optimal'
-			? ((proxyCost.footprint as number) + (proxyGreen.footprint as number)) / 2
-			: null;
-		for (const startId of START_IDS) {
-			const objective = startId === 'MIN_FOOTPRINT' ? 'footprint' : 'cost';
-			const result = startId === 'MIN_COST' ? proxyCost : startId === 'MIN_FOOTPRINT' ? proxyGreen :
-				proxyMidCap === null ? { status: 'infeasible' as const, reasons: ['Proxy midpoint unavailable.'] } :
-				await solveRation(glpk, { feeds: soyProxyFeeds, requirements, feedBounds: baseBounds, totalWeight: W, objective, footprintCap: proxyMidCap });
-			const proxyCtx: ScenarioContext = {
-				shock: { id: 'SOY_FOOTPRINT_PROXY', type: 'price', feed: targetTitle, multiplier: 1, status: 'provisional', source_id: 'S5' },
-				feeds: soyProxyFeeds,
+		for (const mult of inputs.sensitivity.priceShockMultipliers ?? []) {
+			const pct = Math.round((mult - 1) * 100);
+			const shockId = `PRICE_SHOCK_${pct}PCT`;
+			const altFeeds = feeds.map((feed, i) =>
+				i === targetIndex ? { ...feed, price: (feed.price as number) * mult } : feed
+			);
+			const altCtx: ScenarioContext = {
+				shock: {
+					id: shockId,
+					type: 'price',
+					feed: targetTitle,
+					multiplier: mult,
+					status: 'provisional',
+					source_id: 'S16'
+				},
+				feeds: altFeeds,
 				bounds: baseBounds,
-				priceBasis: 'base',
+				priceBasis: `${targetSlug}_plus_${pct}pct`,
 				targetMaxPct: baseTargetMaxPct,
-				description: 'Soy footprint proxy without land-use change.'
+				description: `${targetLabel} price +${pct}% sensitivity.`
 			};
-			const pseudoStart = startById.get(startId)!;
-			const row = makeSensitivityRow({
-				id: `SENS_SOY_FOOTPRINT_NO_LUC__${startId}`,
-				type: 'soy_footprint_proxy',
-				startId,
-				shock: 'NONE',
-				response: 'MIN_COST',
-				parameterName: 'soy footprint',
-				parameterValue: 0.582,
-				parameterUnit: 'kg CO2-eq/kg as-fed',
-				result,
-				ctx: proxyCtx,
-				start: pseudoStart,
-				capPerKg: startId === 'INTERMEDIATE' ? proxyMidCap : null,
-				costCapBatch: null,
-				refCostPerT: null
-			});
-			row.reason = row.reason ? `${row.reason}; soy footprint proxy without land-use change` : 'soy footprint proxy without land-use change';
-			sensitivity.push(row);
+			for (const startId of START_IDS) {
+				const start = startById.get(startId)!;
+				if (start.result.status !== 'optimal' || start.footPerKg === null || start.amounts === null)
+					continue;
+				const minCostRes = await solveRation(glpk, {
+					feeds: altFeeds,
+					requirements,
+					feedBounds: baseBounds,
+					totalWeight: W,
+					objective: 'cost',
+					footprintCap: start.footPerKg
+				});
+				const minCostRow = makeSensitivityRow({
+					id: `SENS_PRICE_${pct}PCT__START_${startId}__MIN_COST`,
+					type: 'price_shock_magnitude',
+					startId,
+					shock: shockId,
+					response: 'MIN_COST',
+					parameterName: `${targetSlug} price multiplier`,
+					parameterValue: mult,
+					parameterUnit: 'x base price',
+					result: minCostRes,
+					ctx: altCtx,
+					start,
+					capPerKg: start.footPerKg,
+					costCapBatch: null,
+					refCostPerT: null
+				});
+				sensitivity.push(minCostRow);
+				let mcRes: SolveResult | MinimumChangeResult;
+				let costCapBatch: number | null = null;
+				if (minCostRes.status === 'optimal') {
+					costCapBatch = minCostRes.cost * (1 + tolerancePct / 100);
+					mcRes = await solveMinimumChange(glpk, {
+						feeds: altFeeds,
+						requirements,
+						feedBounds: baseBounds,
+						totalWeight: W,
+						footprintCap: start.footPerKg,
+						referenceAmounts: start.amounts,
+						costCap: costCapBatch
+					});
+				} else {
+					mcRes = {
+						status: minCostRes.status,
+						reasons: minCostRes.reasons
+					};
+				}
+				sensitivity.push(
+					makeSensitivityRow({
+						id: `SENS_PRICE_${pct}PCT__START_${startId}__MIN_CHANGE`,
+						type: 'price_shock_magnitude',
+						startId,
+						shock: shockId,
+						response: 'MIN_CHANGE',
+						parameterName: `${targetSlug} price multiplier`,
+						parameterValue: mult,
+						parameterUnit: 'x base price',
+						result: mcRes,
+						ctx: altCtx,
+						start,
+						capPerKg: start.footPerKg,
+						costCapBatch,
+						refCostPerT: minCostRow.costEurPerT
+					})
+				);
+			}
+		}
+
+		for (const capPct of inputs.sensitivity.availabilityCapsPct ?? []) {
+			const shockId = `AVAILABILITY_CAP_${capPct}PCT`;
+			const altBounds = baseBounds.map((b) =>
+				b.Title === targetTitle ? { ...b, high: capPct } : b
+			);
+			const altCtx: ScenarioContext = {
+				shock: {
+					id: shockId,
+					type: 'availability',
+					feed: targetTitle,
+					factor: capPct / baseTargetMaxPct,
+					status: 'provisional',
+					source_id: 'S16'
+				},
+				feeds,
+				bounds: altBounds,
+				priceBasis: 'base',
+				targetMaxPct: capPct,
+				description: `${targetLabel} availability cap ${capPct}% sensitivity.`
+			};
+			for (const startId of START_IDS) {
+				const start = startById.get(startId)!;
+				if (start.result.status !== 'optimal' || start.footPerKg === null || start.amounts === null)
+					continue;
+				const minCostRes = await solveRation(glpk, {
+					feeds,
+					requirements,
+					feedBounds: altBounds,
+					totalWeight: W,
+					objective: 'cost',
+					footprintCap: start.footPerKg
+				});
+				const minCostRow = makeSensitivityRow({
+					id: `SENS_AVAIL_${capPct}PCT__START_${startId}__MIN_COST`,
+					type: 'availability_cap',
+					startId,
+					shock: shockId,
+					response: 'MIN_COST',
+					parameterName: `${targetSlug} availability cap`,
+					parameterValue: capPct,
+					parameterUnit: '% of mix',
+					result: minCostRes,
+					ctx: altCtx,
+					start,
+					capPerKg: start.footPerKg,
+					costCapBatch: null,
+					refCostPerT: null
+				});
+				sensitivity.push(minCostRow);
+				let mcRes: SolveResult | MinimumChangeResult;
+				let costCapBatch: number | null = null;
+				if (minCostRes.status === 'optimal') {
+					costCapBatch = minCostRes.cost * (1 + tolerancePct / 100);
+					mcRes = await solveMinimumChange(glpk, {
+						feeds,
+						requirements,
+						feedBounds: altBounds,
+						totalWeight: W,
+						footprintCap: start.footPerKg,
+						referenceAmounts: start.amounts,
+						costCap: costCapBatch
+					});
+				} else {
+					mcRes = {
+						status: minCostRes.status,
+						reasons: minCostRes.reasons
+					};
+				}
+				sensitivity.push(
+					makeSensitivityRow({
+						id: `SENS_AVAIL_${capPct}PCT__START_${startId}__MIN_CHANGE`,
+						type: 'availability_cap',
+						startId,
+						shock: shockId,
+						response: 'MIN_CHANGE',
+						parameterName: `${targetSlug} availability cap`,
+						parameterValue: capPct,
+						parameterUnit: '% of mix',
+						result: mcRes,
+						ctx: altCtx,
+						start,
+						capPerKg: start.footPerKg,
+						costCapBatch,
+						refCostPerT: minCostRow.costEurPerT
+					})
+				);
+			}
+		}
+
+		const soyIndex = indexByTitle.get('Σόγιας - 44');
+		if (soyIndex !== undefined) {
+			const soyProxyFeeds = feeds.map((feed, index) =>
+				index === soyIndex ? { ...feed, footprint: 0.582 } : { ...feed }
+			);
+			const proxyCost = await solveRation(glpk, { feeds: soyProxyFeeds, requirements, feedBounds: baseBounds, totalWeight: W, objective: 'cost' });
+			const proxyGreen = await solveRation(glpk, { feeds: soyProxyFeeds, requirements, feedBounds: baseBounds, totalWeight: W, objective: 'footprint' });
+			const proxyMidCap = proxyCost.status === 'optimal' && proxyGreen.status === 'optimal'
+				? ((proxyCost.footprint as number) + (proxyGreen.footprint as number)) / 2
+				: null;
+			for (const startId of START_IDS) {
+				const objective = startId === 'MIN_FOOTPRINT' ? 'footprint' : 'cost';
+				const result = startId === 'MIN_COST' ? proxyCost : startId === 'MIN_FOOTPRINT' ? proxyGreen :
+					proxyMidCap === null ? { status: 'infeasible' as const, reasons: ['Proxy midpoint unavailable.'] } :
+					await solveRation(glpk, { feeds: soyProxyFeeds, requirements, feedBounds: baseBounds, totalWeight: W, objective, footprintCap: proxyMidCap });
+				const proxyCtx: ScenarioContext = {
+					shock: { id: 'SOY_FOOTPRINT_PROXY', type: 'price', feed: 'Σόγιας - 44', multiplier: 1, status: 'provisional', source_id: 'S5' },
+					feeds: soyProxyFeeds,
+					bounds: baseBounds,
+					priceBasis: 'base',
+					targetMaxPct: baseTargetMaxPct,
+					description: 'Soy footprint proxy without land-use change.'
+				};
+				const pseudoStart = startById.get(startId)!;
+				const row = makeSensitivityRow({
+					id: `SENS_SOY_FOOTPRINT_NO_LUC__${startId}`,
+					type: 'soy_footprint_proxy',
+					startId,
+					shock: 'NONE',
+					response: 'MIN_COST',
+					parameterName: 'soy footprint',
+					parameterValue: 0.582,
+					parameterUnit: 'kg CO2-eq/kg as-fed',
+					result,
+					ctx: proxyCtx,
+					start: pseudoStart,
+					capPerKg: startId === 'INTERMEDIATE' ? proxyMidCap : null,
+					costCapBatch: null,
+					refCostPerT: null
+				});
+				row.reason = row.reason ? `${row.reason}; soy footprint proxy without land-use change` : 'soy footprint proxy without land-use change';
+				sensitivity.push(row);
+			}
 		}
 
 		for (const [title, caps] of [
@@ -1796,7 +2271,12 @@ export async function runStudy(glpk: any, loaded: LoadedStudyInputs): Promise<St
 		feedMeta: loaded.feedMeta,
 		requirements,
 		requirementsMeta,
+		shockedFeed: targetTitle,
+		shockedFeedSlug: targetSlug,
+		shockedFeedLabel: targetLabel,
 		cases,
+		pairs,
+		energyFloorPairs,
 		compositions,
 		checks,
 		sensitivity

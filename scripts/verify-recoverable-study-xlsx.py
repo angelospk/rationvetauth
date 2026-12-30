@@ -34,6 +34,19 @@ LEGACY_REQ_COLUMN = {
 }
 EPS = 1e-6
 
+SHOCK_SLUGS = {
+    "Σόγιας - 44": "soy",
+    "Σιτάρι (μαλακό)": "wheat",
+    "Καλαμπόκι": "maize",
+    "Κριθάρι": "barley",
+    "Ηλίανθου": "sunflower",
+    "Μπιζέλι": "peas",
+}
+
+
+def feed_slug(title: str) -> str:
+    return SHOCK_SLUGS.get(title, "shocked")
+
 
 def close(a: float, b: float, rel: float = 1e-9, abs_tol: float = 1e-6) -> bool:
     return math.isclose(float(a), float(b), rel_tol=rel, abs_tol=abs_tol)
@@ -181,6 +194,7 @@ def main() -> int:
         raise AssertionError("availability effective cap != baseline * factor")
     if target_feed not in feeds:
         raise AssertionError(f"shock feed {target_feed} not in Inputs feeds")
+    target_slug = feed_slug(target_feed)
 
     # ---- Scenarios (case metadata) ---------------------------------------
     scenario_rows, _ = read_table(wb["Scenarios"], "case_id")
@@ -305,7 +319,7 @@ def main() -> int:
 
         is_price_shock = shock == "PRICE_SHOCK"
         expected_basis = (
-            f"soy_plus_{round((price_multiplier - 1) * 100)}pct" if is_price_shock else "base"
+            f"{target_slug}_plus_{round((price_multiplier - 1) * 100)}pct" if is_price_shock else "base"
         )
         if norm(case["price_basis"]) != expected_basis:
             raise AssertionError(f"{cid}: price_basis {case['price_basis']!r} != {expected_basis}")
@@ -451,23 +465,28 @@ def main() -> int:
             if pct < low - EPS * 100 or pct > high + EPS * 100:
                 bounds_ok = False
         max_pct = scenario_limits[target_feed][1]
-        if not close(num(case["soy_max_pct"], f"{cid} soy_max_pct"), max_pct, abs_tol=0):
-            raise AssertionError(f"{cid}: soy_max_pct mismatch")
-        soy_kg = amounts[feed_order.index(target_feed)]
-        if not close(num(case["soy_kg_per_t"], f"{cid} soy_kg"), soy_kg, abs_tol=1e-6):
-            raise AssertionError(f"{cid}: soy_kg_per_t mismatch")
+        max_col = f"{target_slug}_max_pct" if f"{target_slug}_max_pct" in case_headers else "soy_max_pct"
+        kg_col = f"{target_slug}_kg_per_t" if f"{target_slug}_kg_per_t" in case_headers else "soy_kg_per_t"
+        share_col = f"{target_slug}_share_pct" if f"{target_slug}_share_pct" in case_headers else "soy_share_pct"
+        within_col = f"{target_slug}_within_limit" if f"{target_slug}_within_limit" in case_headers else "soy_within_limit"
+        if not close(num(case[max_col], f"{cid} {max_col}"), max_pct, abs_tol=0):
+            raise AssertionError(f"{cid}: {max_col} mismatch")
+        target_kg = amounts[feed_order.index(target_feed)]
+        if not close(num(case[kg_col], f"{cid} {kg_col}"), target_kg, abs_tol=1e-6):
+            raise AssertionError(f"{cid}: {kg_col} mismatch")
         if not close(
-            num(case["soy_share_pct"], f"{cid} soy_share"), soy_kg / batch_kg * 100
+            num(case[share_col], f"{cid} {share_col}"), target_kg / batch_kg * 100
         ):
-            raise AssertionError(f"{cid}: soy_share_pct mismatch")
-        soy_ok = soy_kg <= max_pct / 100 * batch_kg + EPS
-        if case["soy_within_limit"] is not soy_ok:
-            raise AssertionError(f"{cid}: soy_within_limit mismatch")
+            raise AssertionError(f"{cid}: {share_col} mismatch")
+        target_ok = target_kg <= max_pct / 100 * batch_kg + EPS
+        if case[within_col] is not target_ok:
+            raise AssertionError(f"{cid}: {within_col} mismatch")
         if case["feed_bounds_ok"] is not bounds_ok:
             raise AssertionError(f"{cid}: feed_bounds_ok mismatch")
-        soy_check = check_row(cid, "soy_limit", "constraint")
-        if soy_check is None or soy_check["ok"] is not soy_ok:
-            raise AssertionError(f"{cid}: soy_limit check mismatch")
+        limit_check_name = f"{target_slug}_limit"
+        target_check = check_row(cid, limit_check_name, "constraint") or check_row(cid, "soy_limit", "constraint")
+        if target_check is None or target_check["ok"] is not target_ok:
+            raise AssertionError(f"{cid}: {limit_check_name} check mismatch")
         mass_check = check_row(cid, "batch_mass", "constraint")
         if mass_check is None or mass_check["ok"] is not True:
             raise AssertionError(f"{cid}: batch_mass check mismatch")
@@ -500,7 +519,7 @@ def main() -> int:
             if case["cost_limit_eur_per_t"] not in (None, ""):
                 raise AssertionError(f"{cid}: unexpected cost limit on {response}")
 
-        compliant = nutrients_ok and footprint_ok and bounds_ok and soy_ok and cost_cap_ok
+        compliant = nutrients_ok and footprint_ok and bounds_ok and target_ok and cost_cap_ok
         if case["compliant"] is not compliant:
             raise AssertionError(
                 f"{cid}: compliant {case['compliant']} != recomputed {compliant} ({case['compliance_note']})"
@@ -524,6 +543,61 @@ def main() -> int:
                 raise AssertionError(f"{cid}: cost_cap ok mismatch")
 
         verified += 1
+
+    # ---- Optional 6-pair summary table on Cases ---------------------------
+    try:
+        pair_rows, _ = read_table(wb["Cases"], "pair_id")
+    except AssertionError:
+        pair_rows = []
+    if pair_rows:
+        if len(pair_rows) != 6:
+            raise AssertionError(f"Cases pair summary must have 6 rows, got {len(pair_rows)}")
+        for prow in pair_rows:
+            sr = norm(prow["start_ration"])
+            sh = norm(prow["shock"])
+            mc_case = cases[f"START_{sr}__{sh}__MIN_COST"]
+            mch_case = cases[f"START_{sr}__{sh}__MIN_CHANGE"]
+            both_ok = (
+                norm(mc_case["status"]) == "optimal"
+                and norm(mch_case["status"]) == "optimal"
+                and mc_case["compliant"] is True
+                and mch_case["compliant"] is True
+            )
+            if both_ok:
+                mc_abs = num(mc_case["absolute_change_kg_per_t"], f"{prow['pair_id']} mc_abs")
+                mch_abs = num(mch_case["absolute_change_kg_per_t"], f"{prow['pair_id']} mch_abs")
+                red_abs = mc_abs - mch_abs
+                red_pct = (red_abs / mc_abs * 100) if mc_abs > 1e-3 else None
+                extra_cost = num(mch_case["cost_eur_per_t"], f"{prow['pair_id']} mch_cost") - num(
+                    mc_case["cost_eur_per_t"], f"{prow['pair_id']} mc_cost"
+                )
+                if not close(num(prow["min_cost_total_abs_change_kg_per_t"], "pair mc_abs"), mc_abs):
+                    raise AssertionError(f"pair {prow['pair_id']}: min_cost_total_abs_change mismatch")
+                if not close(num(prow["min_cost_moved_kg_per_t"], "pair mc_moved"), mc_abs / 2):
+                    raise AssertionError(f"pair {prow['pair_id']}: min_cost_moved mismatch")
+                if not close(num(prow["min_change_total_abs_change_kg_per_t"], "pair mch_abs"), mch_abs):
+                    raise AssertionError(f"pair {prow['pair_id']}: min_change_total_abs_change mismatch")
+                if not close(num(prow["min_change_moved_kg_per_t"], "pair mch_moved"), mch_abs / 2):
+                    raise AssertionError(f"pair {prow['pair_id']}: min_change_moved mismatch")
+                if not close(num(prow["reduction_total_abs_change_kg_per_t"], "pair red_abs"), red_abs):
+                    raise AssertionError(f"pair {prow['pair_id']}: reduction_total_abs_change mismatch")
+                if not close(num(prow["reduction_moved_kg_per_t"], "pair red_moved"), red_abs / 2):
+                    raise AssertionError(f"pair {prow['pair_id']}: reduction_moved mismatch")
+                if red_pct is not None and not close(num(prow["reduction_pct"], "pair red_pct"), red_pct):
+                    raise AssertionError(f"pair {prow['pair_id']}: reduction_pct mismatch")
+                if not close(num(prow["extra_cost_eur_per_t"], "pair extra_cost"), extra_cost):
+                    raise AssertionError(f"pair {prow['pair_id']}: extra_cost mismatch")
+                expected_elig = "yes" if mc_abs >= 10 else "no"
+                expected_useful = (
+                    "yes" if (expected_elig == "yes" and red_abs >= 10 and red_pct is not None and red_pct >= 25) else "no"
+                )
+            else:
+                expected_elig = "no"
+                expected_useful = "no"
+            if norm(prow["eligible"]) != expected_elig:
+                raise AssertionError(f"pair {prow['pair_id']}: eligible {prow['eligible']!r} != {expected_elig!r}")
+            if norm(prow["useful"]) != expected_useful:
+                raise AssertionError(f"pair {prow['pair_id']}: useful {prow['useful']!r} != {expected_useful!r}")
 
     # ---- Sensitivity ids stay outside the 21 ------------------------------
     sens_rows, _ = read_table(wb["Sensitivity"], "sensitivity_id")
